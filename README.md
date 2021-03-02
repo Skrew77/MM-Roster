@@ -1,3 +1,3 @@
 # hello-world
-github tutorial<br/>
+github tutorial
 just learning how to use github
