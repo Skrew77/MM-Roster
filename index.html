@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Might &amp; Magic I — Roster Editor</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-raised: #10141c;
+    --panel: #151a23;
+    --panel-2: #1a202b;
+    --panel-3: #202736;
+    --border: #2a3140;
+    --border-soft: #222836;
+    --text: #e9e6de;
+    --muted: #9aa4b5;
+    --dim: #6d7789;
+    --gold: #e0b865;
+    --gold-strong: #f3d38a;
+    --gold-dim: rgba(224, 184, 101, 0.13);
+    --good: #79d29b;
+    --good-dim: rgba(121, 210, 155, 0.12);
+    --bad: #e57b82;
+    --bad-dim: rgba(229, 123, 130, 0.12);
+    --warn: #e8b86c;
+    --warn-dim: rgba(232, 184, 108, 0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
+    --sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 620px at 12% -12%, rgba(224, 184, 101, 0.075), transparent 62%),
+      radial-gradient(900px 560px at 104% -4%, rgba(100, 134, 220, 0.065), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection { background: rgba(224, 184, 101, 0.3); color: #fff; }
+  button, input, select { font: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px clamp(18px, 3vw, 40px);
+    background: rgba(11, 13, 18, 0.84);
+    border-bottom: 1px solid var(--border-soft);
+    backdrop-filter: blur(14px);
+  }
+
+  .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .brand-mark {
+    width: 40px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(224, 184, 101, 0.38);
+    border-radius: 10px 10px 14px 14px;
+    background: linear-gradient(180deg, rgba(224, 184, 101, 0.12), rgba(224, 184, 101, 0.02));
+    color: var(--gold);
+    flex: none;
+  }
+  .brand-mark svg { width: 24px; height: 24px; display: block; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .brand-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .brand-title {
+    font-family: var(--serif);
+    font-size: 21px;
+    letter-spacing: 0.015em;
+    color: var(--text);
+  }
+
+  .topbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--panel-3); border-color: #3a4559; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    border-color: rgba(243, 211, 138, 0.85);
+    background: linear-gradient(180deg, #eccb7e, #d6aa50);
+    color: #241a05;
+    box-shadow: 0 4px 18px rgba(224, 184, 101, 0.18);
+  }
+  .btn.primary:hover { background: linear-gradient(180deg, #f4d791, #dfb45c); }
+  .btn.ghost { background: transparent; }
+  .btn.ghost:hover { background: var(--panel-2); }
+  .btn.small { padding: 7px 11px; font-size: 12px; }
+  .btn svg { width: 15px; height: 15px; }
+
+  main {
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 28px clamp(18px, 3vw, 40px) 64px;
+  }
+
+  /* ---------- Landing / drop zone ---------- */
+  .hero { min-height: calc(100vh - 190px); display: grid; place-items: center; padding: 16px 0; }
+
+  .dropzone {
+    width: min(760px, 100%);
+    padding: clamp(34px, 6vw, 64px) clamp(24px, 5vw, 54px);
+    border: 1.5px dashed #39445a;
+    border-radius: 20px;
+    background:
+      radial-gradient(520px 260px at 50% 0%, rgba(224, 184, 101, 0.07), transparent 70%),
+      linear-gradient(180deg, rgba(21, 26, 35, 0.92), rgba(15, 19, 27, 0.92));
+    box-shadow: var(--shadow);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.2s;
+  }
+  .dropzone:hover, .dropzone:focus-visible {
+    border-color: rgba(224, 184, 101, 0.7);
+    background:
+      radial-gradient(520px 260px at 50% 0%, rgba(224, 184, 101, 0.11), transparent 70%),
+      linear-gradient(180deg, rgba(24, 30, 41, 0.95), rgba(15, 19, 27, 0.95));
+  }
+  .drop-icon {
+    width: 74px;
+    height: 74px;
+    margin: 0 auto 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(224, 184, 101, 0.3);
+    background: var(--gold-dim);
+    color: var(--gold);
+  }
+  .drop-icon svg { width: 34px; height: 34px; }
+  .dropzone h1 {
+    margin: 0 0 10px;
+    font-family: var(--serif);
+    font-size: clamp(27px, 4vw, 38px);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  .dropzone p {
+    margin: 0 auto 24px;
+    max-width: 520px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .dropzone .browse {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 20px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(243, 211, 138, 0.85);
+    background: linear-gradient(180deg, #eccb7e, #d6aa50);
+    color: #241a05;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 6px 22px rgba(224, 184, 101, 0.16);
+  }
+  .file-hints {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin-top: 28px;
+    padding: 0;
+    list-style: none;
+    color: var(--dim);
+    font-size: 12px;
+  }
+  .file-hints li { display: flex; align-items: center; gap: 7px; }
+  .file-hints li::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--gold);
+    opacity: 0.7;
+  }
+  .privacy-note { margin-top: 16px !important; margin-bottom: 0 !important; color: var(--dim) !important; font-size: 12px !important; }
+
+  /* ---------- Drop overlay ---------- */
+  body.is-dragging::after {
+    content: "Drop save file to load";
+    position: fixed;
+    inset: 14px;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--gold);
+    border-radius: 18px;
+    background: rgba(11, 13, 18, 0.86);
+    color: var(--gold-strong);
+    font-family: var(--serif);
+    font-size: clamp(22px, 3vw, 34px);
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    backdrop-filter: blur(5px);
+  }
+
+  /* ---------- Editor chrome ---------- */
+  .editor { animation: fade-up 0.28s ease both; }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .filebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    background: linear-gradient(180deg, rgba(26, 32, 43, 0.9), rgba(19, 24, 32, 0.9));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .file-ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .file-glyph {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(224, 184, 101, 0.22);
+    color: var(--gold);
+  }
+  .file-glyph svg { width: 19px; height: 19px; }
+  .file-name {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 52vw;
+  }
+  .file-meta { margin-top: 2px; color: var(--dim); font-size: 11.5px; }
+  .file-state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .state-hint { color: var(--dim); font-size: 11.5px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.015em;
+    white-space: nowrap;
+  }
+  .badge.ok { border-color: rgba(121, 210, 155, 0.28); background: var(--good-dim); color: var(--good); }
+  .badge.warn { border-color: rgba(232, 184, 108, 0.32); background: var(--warn-dim); color: var(--warn); }
+  .badge.bad { border-color: rgba(229, 123, 130, 0.3); background: var(--bad-dim); color: var(--bad); }
+  .badge.good { border-color: rgba(121, 210, 155, 0.28); background: var(--good-dim); color: var(--good); }
+  .badge.gold { border-color: rgba(224, 184, 101, 0.3); background: var(--gold-dim); color: var(--gold); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    min-width: 0;
+  }
+
+  /* ---------- Character slot list ---------- */
+  .slots-panel {
+    position: sticky;
+    top: 84px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 104px);
+    padding: 14px;
+    background: linear-gradient(180deg, rgba(23, 29, 39, 0.96), rgba(17, 21, 29, 0.96));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.2);
+    min-width: 0;
+  }
+  .panel-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 4px 11px;
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 10px;
+  }
+  .panel-heading h2 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .slot-count { color: var(--dim); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .slot-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    overflow-y: auto;
+    padding-right: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: #39445a transparent;
+  }
+  .slot-grid::-webkit-scrollbar { width: 7px; }
+  .slot-grid::-webkit-scrollbar-thumb { background: #39445a; border-radius: 99px; }
+
+  .slot {
+    display: grid;
+    grid-template-columns: 29px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.13s, border-color 0.13s;
+  }
+  .slot:hover { background: rgba(255, 255, 255, 0.035); }
+  .slot.is-selected {
+    background: linear-gradient(90deg, rgba(224, 184, 101, 0.16), rgba(224, 184, 101, 0.05));
+    border-color: rgba(224, 184, 101, 0.45);
+  }
+  .slot-index {
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .slot.is-selected .slot-index {
+    border-color: rgba(224, 184, 101, 0.55);
+    background: var(--gold-dim);
+    color: var(--gold-strong);
+  }
+  .slot-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .slot-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .slot-town {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+  .slot.is-empty .slot-name { color: var(--dim); font-weight: 500; font-style: italic; }
+  .slot.is-empty .slot-index { color: #4d5668; }
+
+  /* ---------- Character panel ---------- */
+  .char-panel { min-width: 0; }
+
+  .char-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background:
+      linear-gradient(135deg, rgba(224, 184, 101, 0.09), transparent 48%),
+      linear-gradient(180deg, rgba(25, 31, 42, 0.95), rgba(18, 22, 30, 0.95));
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16);
+  }
+  .char-title { min-width: 0; }
+  .eyebrow {
+    color: var(--gold);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .char-title h1 {
+    margin: 4px 0 9px;
+    font-family: var(--serif);
+    font-size: clamp(27px, 3.2vw, 38px);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    overflow-wrap: anywhere;
+  }
+  .char-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+  .notice {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border: 1px solid rgba(232, 184, 108, 0.28);
+    border-radius: var(--radius-sm);
+    background: var(--warn-dim);
+    color: #e9c88f;
+    font-size: 13px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 18px;
+  }
+  .card {
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(23, 29, 39, 0.93), rgba(18, 22, 30, 0.93));
+    min-width: 0;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 15px;
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #ded8ca;
+  }
+  .card-title::before {
+    content: "";
+    width: 3px;
+    height: 15px;
+    border-radius: 2px;
+    background: var(--gold);
+    opacity: 0.75;
+  }
+  .card-note { margin: 13px 0 0; color: var(--dim); font-size: 11px; line-height: 1.5; }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 13px 12px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field-wide { grid-column: 1 / -1; }
+  .label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 15px;
+  }
+  .field-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.025em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .field-meta {
+    flex: none;
+    color: #5e687a;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #0d1118;
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.3;
+    transition: border-color 0.13s, box-shadow 0.13s, background 0.13s;
+  }
+  input[type="text"]:hover,
+  input[type="number"]:hover,
+  select:hover { border-color: #374155; }
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus {
+    outline: none;
+    border-color: rgba(224, 184, 101, 0.75);
+    box-shadow: 0 0 0 3px rgba(224, 184, 101, 0.12);
+    background: #0f141c;
+  }
+  input[type="number"] { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  input[type="text"] { font-family: var(--mono); font-size: 13px; letter-spacing: 0.03em; }
+  select { cursor: pointer; }
+  select option { background: #11161e; color: var(--text); }
+
+  /* ---------- Attributes grid ---------- */
+  .stats { display: flex; flex-direction: column; }
+  .stat-head, .stat-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1.3fr) minmax(70px, 1fr) minmax(70px, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .stat-head {
+    padding: 0 2px 6px;
+    color: var(--dim);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .stat-head span:not(:first-child) { padding-left: 2px; }
+  .stat-row { padding: 6px 0; border-top: 1px solid var(--border-soft); }
+  .stat-name { display: flex; flex-direction: column; gap: 1px; font-size: 13px; font-weight: 600; }
+  .stat-name .field-meta { font-weight: 400; }
+  .stat-row input[type="number"] { padding: 7px 9px; }
+
+  .save-note {
+    margin-top: 18px;
+    padding: 13px 15px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    background: rgba(16, 20, 28, 0.6);
+    color: var(--dim);
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .save-note strong { color: var(--muted); font-weight: 600; }
+  .save-note code {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: #b9b3a5;
+    background: rgba(255, 255, 255, 0.045);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  /* ---------- Toasts ---------- */
+  .toasts {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(380px, calc(100vw - 36px));
+    pointer-events: none;
+  }
+  .toast {
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    background: rgba(23, 29, 39, 0.97);
+    color: var(--text);
+    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.45);
+    font-size: 12.5px;
+    line-height: 1.4;
+    animation: toast-in 0.22s ease both;
+    pointer-events: none;
+  }
+  .toast.success { border-left-color: var(--good); }
+  .toast.error { border-left-color: var(--bad); }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1080px) {
+    .workspace { grid-template-columns: 1fr; }
+    .slots-panel { position: static; max-height: none; }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      overflow: visible;
+      padding-right: 0;
+    }
+    .slot { padding: 7px; }
+  }
+
+  @media (max-width: 860px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 760px) {
+    .topbar { position: static; align-items: flex-start; flex-direction: column; gap: 10px; }
+    .topbar-actions { width: 100%; }
+    .topbar-actions .btn { flex: 1 1 auto; }
+    main { padding-top: 20px; }
+    .char-header { flex-direction: column; align-items: stretch; }
+    .quick-actions { justify-content: flex-start; }
+    .quick-actions .btn { flex: 1 1 auto; }
+    .file-name { max-width: 70vw; }
+    .slot-grid {
+      display: flex;
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0 0 6px;
+      scroll-snap-type: x proximity;
+      scrollbar-width: thin;
+    }
+    .slot {
+      flex: 0 0 148px;
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (max-width: 520px) {
+    body { font-size: 14px; }
+    .brand-title { font-size: 19px; }
+    .dropzone { padding: 34px 20px; }
+    .fields { grid-template-columns: 1fr; }
+    .stat-head, .stat-row { grid-template-columns: minmax(100px, 1fr) 78px 78px; gap: 8px; }
+    .card { padding: 15px; }
+    .char-header { padding: 17px; }
+    .filebar { padding: 12px 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.5 20 6v5.5c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5V6l8-3.5Z"/>
+        <path d="M12 6.5v11M8.4 10.5h7.2"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-kicker">Might &amp; Magic I</span>
+      <span class="brand-title">Roster Editor</span>
+    </div>
+  </div>
+  <div class="topbar-actions" id="topbarActions" hidden>
+    <button type="button" class="btn ghost" id="loadAnotherBtn">Load another</button>
+    <button type="button" class="btn ghost" id="resetBtn">Reset / Reload Original</button>
+    <button type="button" class="btn primary" id="downloadBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/>
+      </svg>
+      Download Modified Save
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="dropzoneSection">
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Load a Might and Magic roster save file">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/>
+          <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>
+        </svg>
+      </div>
+      <h1>Load a roster save</h1>
+      <p>Drop your <strong>ROSTER.DTA</strong> / <strong>roster.dat</strong> file here, or choose it from disk. ScummVM roster saves with appended chunks are supported too.</p>
+      <span class="browse">Browse files</span>
+      <ul class="file-hints">
+        <li>Original: 2,304 bytes (0x900)</li>
+        <li>18 slots × 127-byte records</li>
+        <li>Little-endian binary</li>
+      </ul>
+      <p class="privacy-note">Everything runs locally in your browser. Nothing is uploaded anywhere.</p>
+    </div>
+  </section>
+
+  <section class="editor" id="editor" hidden>
+    <div class="filebar">
+      <div class="file-ident">
+        <span class="file-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2.75h7.5L19 8.25v13H6a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 6 2.75Z"/>
+            <path d="M13.5 2.75v5.5H19"/>
+          </svg>
+        </span>
+        <div>
+          <div class="file-name" id="fileName">roster.dat</div>
+          <div class="file-meta" id="fileMeta">—</div>
+        </div>
+      </div>
+      <div class="file-state">
+        <span class="badge ok" id="dirtyBadge">Unchanged</span>
+        <span class="state-hint">Edits stay in memory</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <aside class="slots-panel">
+        <div class="panel-heading">
+          <h2>Characters</h2>
+          <span class="slot-count">18 slots</span>
+        </div>
+        <div class="slot-grid" id="slotGrid" role="group" aria-label="Character slots"></div>
+      </aside>
+
+      <section class="char-panel">
+        <div class="char-header">
+          <div class="char-title">
+            <div class="eyebrow" id="charSlotLabel">Character slot 01</div>
+            <h1 id="charName">—</h1>
+            <div class="char-badges" id="charBadges"></div>
+          </div>
+          <div class="quick-actions">
+            <button type="button" class="btn small" id="healBtn" title="Set current HP to the healthy maximum, restore SP to its base value, and clear conditions.">
+              Full Heal &amp; Restore SP
+            </button>
+            <button type="button" class="btn small" id="maxStatsBtn" title="Set every base and current attribute to 255 (the uint8 maximum).">
+              Max Stats
+            </button>
+          </div>
+        </div>
+
+        <div class="notice" id="emptyNotice" hidden></div>
+
+        <form id="charForm" autocomplete="off" novalidate>
+          <div class="cards">
+            <section class="card">
+              <h2 class="card-title">Identity &amp; Location</h2>
+              <div class="fields" id="identityFields"></div>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">Progression &amp; Resources</h2>
+              <div class="fields" id="progressionFields"></div>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">Vitals</h2>
+              <div class="fields" id="vitalFields"></div>
+              <p class="card-note">HP has three fields: current, healthy maximum, and effective maximum (reduced while poisoned). SP base is the maximum spell points. Condition values with the 0x80 bit set are fixed states; lower values are combinable flags.</p>
+            </section>
+
+            <section class="card attributes-card">
+              <h2 class="card-title">Attributes</h2>
+              <div class="stats" id="attributeFields"></div>
+            </section>
+          </div>
+        </form>
+
+        <div class="save-note">
+          <strong>Byte-safe editing.</strong> Only the fields you edit are written. Every other byte — including record padding, equipment, quest flags, and any ScummVM chunks after the 18 slot-status bytes — is preserved exactly as loaded. Downloads use the original filename.
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<input type="file" id="fileInput" accept=".dat,.dta,.sav,.bin,application/octet-stream" hidden>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ------------------------------------------------------------------ *
+   *  Format constants — from roster.md
+   * ------------------------------------------------------------------ */
+  const RECORD_SIZE  = 0x7F;   // 127 bytes per character
+  const SLOT_COUNT   = 18;
+  const STATUS_OFFSET = 0x8EE; // 18 * 0x7F
+  const BASE_SIZE    = 0x900;  // 18 * 0x7F + 18 = 2304 bytes
+
+  const TYPE_MAX   = { u8: 0xFF, u16: 0xFFFF, u24: 0xFFFFFF, u32: 0xFFFFFFFF };
+  const TYPE_LABEL = { u8: "uint8", u16: "uint16 LE", u24: "24-bit LE", u32: "uint32 LE" };
+
+  /* ------------------------------------------------------------------ *
+   *  Value mappings
+   * ------------------------------------------------------------------ */
+  const SEX_OPTIONS = [
+    { value: 1, label: "Male" },
+    { value: 2, label: "Female" },
+    { value: 3, label: "Yes, Please (ScummVM)" }
+  ];
+
+  const ALIGNMENT_OPTIONS = [
+    { value: 1, label: "Good" },
+    { value: 2, label: "Neutral" },
+    { value: 3, label: "Evil" }
+  ];
+
+  const RACE_OPTIONS = [
+    { value: 1, label: "Human" },
+    { value: 2, label: "Elf" },
+    { value: 3, label: "Dwarf" },
+    { value: 4, label: "Gnome" },
+    { value: 5, label: "Half-Orc" }
+  ];
+
+  const CLASS_OPTIONS = [
+    { value: 1, label: "Knight" },
+    { value: 2, label: "Paladin" },
+    { value: 3, label: "Archer" },
+    { value: 4, label: "Cleric" },
+    { value: 5, label: "Sorcerer" },
+    { value: 6, label: "Robber" }
+  ];
+
+  // 0x8EE + slot index
+  const TOWN_OPTIONS = [
+    { value: 0, label: "Unused / Empty" },
+    { value: 1, label: "Sorpigal" },
+    { value: 2, label: "Portsmith" },
+    { value: 3, label: "Algary" },
+    { value: 4, label: "Dusk" },
+    { value: 5, label: "Erliquin" }
+  ];
+
+  // roster.md condition table. Values >= 0x80 are fixed states;
+  // values < 0x80 are bit flags that can be combined.
+  const CONDITION_OPTIONS = [
+    { value: 0x00, label: "Good" },
+    { value: 0x01, label: "Asleep" },
+    { value: 0x02, label: "Blinded" },
+    { value: 0x04, label: "Silenced" },
+    { value: 0x08, label: "Diseased" },
+    { value: 0x10, label: "Poisoned" },
+    { value: 0x20, label: "Paralyzed" },
+    { value: 0x40, label: "Unconscious" },
+    { value: 0xA0, label: "Stoned" },
+    { value: 0xC0, label: "Dead" },
+    { value: 0xFF, label: "Eradicated" }
+  ];
+
+  /* ------------------------------------------------------------------ *
+   *  Field table — offsets are relative to the start of a record.
+   *  All multi-byte integers are little-endian.
+   * ------------------------------------------------------------------ */
+  const FIELD_DEFS = {
+    sex:                { off: 0x10, type: "u8",  options: SEX_OPTIONS },
+    alignmentInitial:   { off: 0x11, type: "u8",  options: ALIGNMENT_OPTIONS },
+    alignmentCurrent:   { off: 0x12, type: "u8",  options: ALIGNMENT_OPTIONS },
+    race:               { off: 0x13, type: "u8",  options: RACE_OPTIONS },
+    class:              { off: 0x14, type: "u8",  options: CLASS_OPTIONS },
+
+    intellectBase:      { off: 0x15, type: "u8" },
+    intellectCurrent:   { off: 0x16, type: "u8" },
+    mightBase:          { off: 0x17, type: "u8" },
+    mightCurrent:       { off: 0x18, type: "u8" },
+    personalityBase:    { off: 0x19, type: "u8" },
+    personalityCurrent: { off: 0x1A, type: "u8" },
+    enduranceBase:      { off: 0x1B, type: "u8" },
+    enduranceCurrent:   { off: 0x1C, type: "u8" },
+    speedBase:          { off: 0x1D, type: "u8" },
+    speedCurrent:       { off: 0x1E, type: "u8" },
+    accuracyBase:       { off: 0x1F, type: "u8" },
+    accuracyCurrent:    { off: 0x20, type: "u8" },
+    luckBase:           { off: 0x21, type: "u8" },
+    luckCurrent:        { off: 0x22, type: "u8" },
+
+    levelBase:          { off: 0x23, type: "u8" },
+    levelCurrent:       { off: 0x24, type: "u8" },
+    age:                { off: 0x25, type: "u8" },
+    ageDayCounter:      { off: 0x26, type: "u8" },
+
+    experience:         { off: 0x27, type: "u32" },
+
+    spCurrent:          { off: 0x2B, type: "u16" }, // current comes before base
+    spBase:             { off: 0x2D, type: "u16" },
+    spellLevelBase:     { off: 0x2F, type: "u8" },
+    spellLevelCurrent:  { off: 0x30, type: "u8" },
+    gems:               { off: 0x31, type: "u16" },
+
+    hpCurrent:          { off: 0x33, type: "u16" },
+    hpHealthyMax:       { off: 0x35, type: "u16" }, // ScummVM _hp
+    hpEffectiveMax:     { off: 0x37, type: "u16" }, // ScummVM _hpMax
+
+    gold:               { off: 0x39, type: "u24" }, // 24-bit LE
+
+    acBase:             { off: 0x3C, type: "u8" },
+    acCurrent:          { off: 0x3D, type: "u8" },
+    food:               { off: 0x3E, type: "u8" },
+    condition:          { off: 0x3F, type: "u8", options: CONDITION_OPTIONS, hexValues: true }
+  };
+
+  const STATS = [
+    { label: "Might",       baseKey: "mightBase",       currentKey: "mightCurrent",       baseOff: 0x17, currentOff: 0x18 },
+    { label: "Intellect",   baseKey: "intellectBase",   currentKey: "intellectCurrent",   baseOff: 0x15, currentOff: 0x16 },
+    { label: "Personality", baseKey: "personalityBase", currentKey: "personalityCurrent", baseOff: 0x19, currentOff: 0x1A },
+    { label: "Endurance",   baseKey: "enduranceBase",   currentKey: "enduranceCurrent",   baseOff: 0x1B, currentOff: 0x1C },
+    { label: "Speed",       baseKey: "speedBase",       currentKey: "speedCurrent",       baseOff: 0x1D, currentOff: 0x1E },
+    { label: "Accuracy",    baseKey: "accuracyBase",    currentKey: "accuracyCurrent",    baseOff: 0x1F, currentOff: 0x20 },
+    { label: "Luck",        baseKey: "luckBase",        currentKey: "luckCurrent",        baseOff: 0x21, currentOff: 0x22 }
+  ];
+
+  const FIELD_LABELS = {
+    sex: "Sex",
+    alignmentInitial: "Alignment (initial)",
+    alignmentCurrent: "Alignment (current)",
+    race: "Race",
+    class: "Class",
+    levelBase: "Level (base)",
+    levelCurrent: "Level (current)",
+    experience: "Experience",
+    gold: "Gold",
+    gems: "Gems",
+    food: "Food",
+    age: "Age",
+    ageDayCounter: "Age day counter",
+    spellLevelBase: "Spell level (base)",
+    spellLevelCurrent: "Spell level (current)",
+    hpCurrent: "HP (current)",
+    hpHealthyMax: "HP (healthy max)",
+    hpEffectiveMax: "HP (effective max)",
+    spCurrent: "SP (current)",
+    spBase: "SP (base)",
+    acBase: "AC (base)",
+    acCurrent: "AC (current)",
+    condition: "Condition"
+  };
+
+  const IDENTITY_KEYS    = ["sex", "race", "class", "alignmentInitial", "alignmentCurrent"];
+  const PROGRESSION_KEYS = ["levelBase", "levelCurrent", "experience", "gold", "gems", "food", "age", "ageDayCounter", "spellLevelBase", "spellLevelCurrent"];
+  const VITAL_KEYS       = ["hpCurrent", "hpHealthyMax", "hpEffectiveMax", "spCurrent", "spBase", "acBase", "acCurrent", "condition"];
+
+  /* ------------------------------------------------------------------ *
+   *  State & elements
+   * ------------------------------------------------------------------ */
+  const state = {
+    loaded: false,
+    original: null,   // pristine copy of the loaded file
+    bytes: null,      // working copy, modified in place
+    view: null,       // DataView over bytes.buffer
+    fileName: "roster.dat",
+    slot: 0,
+    nameInput: null,
+    locationSelect: null,
+    numberInputs: new Map(), // key -> <input>
+    selectInputs: new Map()  // key -> <select>
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    fileInput: $("fileInput"),
+    topbarActions: $("topbarActions"),
+    dropzoneSection: $("dropzoneSection"),
+    dropzone: $("dropzone"),
+    editor: $("editor"),
+    fileName: $("fileName"),
+    fileMeta: $("fileMeta"),
+    dirtyBadge: $("dirtyBadge"),
+    slotGrid: $("slotGrid"),
+    charSlotLabel: $("charSlotLabel"),
+    charName: $("charName"),
+    charBadges: $("charBadges"),
+    emptyNotice: $("emptyNotice"),
+    identityFields: $("identityFields"),
+    progressionFields: $("progressionFields"),
+    vitalFields: $("vitalFields"),
+    attributeFields: $("attributeFields"),
+    charForm: $("charForm"),
+    healBtn: $("healBtn"),
+    maxStatsBtn: $("maxStatsBtn"),
+    downloadBtn: $("downloadBtn"),
+    resetBtn: $("resetBtn"),
+    loadAnotherBtn: $("loadAnotherBtn"),
+    toasts: $("toasts")
+  };
+
+  /* ------------------------------------------------------------------ *
+   *  Small helpers
+   * ------------------------------------------------------------------ */
+  const hex = (n, width = 2) => n.toString(16).toUpperCase().padStart(width, "0");
+  const formatNumber = (value) => value.toLocaleString("en-US");
+
+  function fieldMeta(def) {
+    return `0x${hex(def.off)}`;
+  }
+
+  function slotBase(index = state.slot) {
+    return index * RECORD_SIZE;
+  }
+
+  function optionText(option, useHex) {
+    const value = useHex ? `0x${hex(option.value)}` : String(option.value);
+    return `${option.label} — ${value}`;
+  }
+
+  function optionLabel(options, value, fallback) {
+    const found = options.find((option) => option.value === value);
+    return found ? found.label : `${fallback} (${value})`;
+  }
+
+  function toast(message, type = "info", duration = 3600) {
+    const node = document.createElement("div");
+    node.className = `toast ${type}`;
+    node.textContent = message;
+    els.toasts.appendChild(node);
+    while (els.toasts.children.length > 3) {
+      els.toasts.firstElementChild.remove();
+    }
+    window.setTimeout(() => {
+      node.remove();
+    }, duration);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Binary access — little-endian, exactly as roster.md specifies
+   * ------------------------------------------------------------------ */
+  function readField(key, index = state.slot) {
+    const def = FIELD_DEFS[key];
+    const base = slotBase(index) + def.off;
+    const view = state.view;
+
+    switch (def.type) {
+      case "u8":
+        return view.getUint8(base);
+      case "u16":
+        return view.getUint16(base, true);
+      case "u24":
+        return view.getUint8(base) | (view.getUint8(base + 1) << 8) | (view.getUint8(base + 2) << 16);
+      case "u32":
+        return view.getUint32(base, true);
+      default:
+        throw new Error(`Unknown field type: ${def.type}`);
+    }
+  }
+
+  function writeField(key, value, index = state.slot) {
+    const def = FIELD_DEFS[key];
+    const base = slotBase(index) + def.off;
+    const max = TYPE_MAX[def.type];
+    const clamped = Math.max(0, Math.min(max, Math.trunc(Number(value) || 0)));
+    const view = state.view;
+
+    switch (def.type) {
+      case "u8":
+        view.setUint8(base, clamped);
+        break;
+      case "u16":
+        view.setUint16(base, clamped, true);
+        break;
+      case "u24":
+        view.setUint8(base, clamped & 0xFF);
+        view.setUint8(base + 1, (clamped >>> 8) & 0xFF);
+        view.setUint8(base + 2, (clamped >>> 16) & 0xFF);
+        break;
+      case "u32":
+        view.setUint32(base, clamped, true);
+        break;
+      default:
+        throw new Error(`Unknown field type: ${def.type}`);
+    }
+
+    updateDirtyBadge();
+    return clamped;
+  }
+
+  function readName(index = state.slot) {
+    const base = slotBase(index);
+    let name = "";
+    for (let i = 0; i < 16; i += 1) {
+      const code = state.bytes[base + i];
+      if (code === 0) break;
+      name += code >= 32 && code <= 126 ? String.fromCharCode(code) : "·";
+    }
+    return name.replace(/\s+$/, "");
+  }
+
+  function writeName(name) {
+    const base = slotBase();
+    for (let i = 0; i < 16; i += 1) {
+      state.bytes[base + i] = i < name.length ? name.charCodeAt(i) & 0xFF : 0;
+    }
+    updateDirtyBadge();
+  }
+
+  function sanitizeName(value) {
+    return value.replace(/[^\x20-\x7E]/g, "").slice(0, 16);
+  }
+
+  function conditionInfo(value) {
+    const fixed = {
+      0x00: { label: "Good", tone: "good" },
+      0x40: { label: "Unconscious", tone: "bad" },
+      0xA0: { label: "Stoned", tone: "bad" },
+      0xC0: { label: "Dead", tone: "bad" },
+      0xFF: { label: "Eradicated", tone: "bad" }
+    };
+    if (fixed[value]) return fixed[value];
+
+    const labels = [];
+    if (value & 0x80) labels.push("Bad condition");
+    if (value & 0x40) labels.push("Unconscious");
+    if (value & 0x20) labels.push("Paralyzed");
+    if (value & 0x10) labels.push("Poisoned");
+    if (value & 0x08) labels.push("Diseased");
+    if (value & 0x04) labels.push("Silenced");
+    if (value & 0x02) labels.push("Blinded");
+    if (value & 0x01) labels.push("Asleep");
+
+    if (labels.length === 0) {
+      return { label: `Unknown (0x${hex(value)})`, tone: "bad" };
+    }
+    return { label: labels.join(" + "), tone: "bad" };
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Form construction
+   * ------------------------------------------------------------------ */
+  function createFieldShell(labelText, metaText, inputId) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+
+    const row = document.createElement("div");
+    row.className = "label-row";
+
+    const label = document.createElement("label");
+    label.className = "field-label";
+    label.textContent = labelText;
+    if (inputId) label.htmlFor = inputId;
+
+    const meta = document.createElement("span");
+    meta.className = "field-meta";
+    meta.textContent = metaText;
+
+    row.append(label, meta);
+    wrap.append(row);
+    return wrap;
+  }
+
+  function populateOptions(select, options, useHex) {
+    select.replaceChildren();
+    for (const option of options) {
+      const node = document.createElement("option");
+      node.value = String(option.value);
+      node.textContent = optionText(option, useHex);
+      select.appendChild(node);
+    }
+  }
+
+  function makeNumberField(key) {
+    const def = FIELD_DEFS[key];
+    const id = `field_${key}`;
+    const wrap = createFieldShell(FIELD_LABELS[key], fieldMeta(def), id);
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.id = id;
+    input.min = "0";
+    input.max = String(TYPE_MAX[def.type]);
+    input.step = "1";
+    input.inputMode = "numeric";
+    input.value = "0";
+    input.dataset.key = key;
+    input.title = `Range 0–${TYPE_MAX[def.type]} (${TYPE_LABEL[def.type]} at record offset 0x${hex(def.off)})`;
+    input.addEventListener("input", handleNumberInput);
+    input.addEventListener("change", handleNumberChange);
+
+    wrap.appendChild(input);
+    state.numberInputs.set(key, input);
+    return wrap;
+  }
+
+  function makeSelectField(key) {
+    const def = FIELD_DEFS[key];
+    const id = `field_${key}`;
+    const wrap = createFieldShell(FIELD_LABELS[key], fieldMeta(def), id);
+
+    const select = document.createElement("select");
+    select.id = id;
+    select.dataset.key = key;
+    populateOptions(select, def.options, Boolean(def.hexValues));
+    select.addEventListener("change", handleSelectChange);
+
+    wrap.appendChild(select);
+    state.selectInputs.set(key, select);
+    return wrap;
+  }
+
+  function buildForm() {
+    /* Name (0x00–0x0F, 16 bytes, NUL-padded) */
+    const nameWrap = createFieldShell("Name", "16 bytes · 0x00", "field_name");
+    nameWrap.classList.add("field-wide");
+
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.id = "field_name";
+    nameInput.maxLength = 16;
+    nameInput.spellcheck = false;
+    nameInput.autocomplete = "off";
+    nameInput.placeholder = "Character name";
+    nameInput.title = "Up to 16 printable ASCII characters; stored uppercase, NUL-padded";
+    nameInput.addEventListener("input", handleNameInput);
+    nameInput.addEventListener("change", handleNameChange);
+    nameWrap.appendChild(nameInput);
+    state.nameInput = nameInput;
+    els.identityFields.appendChild(nameWrap);
+
+    for (const key of IDENTITY_KEYS) {
+      els.identityFields.appendChild(makeSelectField(key));
+    }
+
+    /* Location comes from the slot-status byte at 0x8EE + slot. */
+    const locationWrap = createFieldShell("Location / Town", "0x8EE+i", "field_location");
+    const locationSelect = document.createElement("select");
+    locationSelect.id = "field_location";
+    locationSelect.title = "Roster slot status: 0 = unused, 1–5 = town";
+    populateOptions(locationSelect, TOWN_OPTIONS, false);
+    locationSelect.addEventListener("change", handleLocationChange);
+    locationWrap.appendChild(locationSelect);
+    state.locationSelect = locationSelect;
+    els.identityFields.appendChild(locationWrap);
+
+    for (const key of PROGRESSION_KEYS) {
+      els.progressionFields.appendChild(makeNumberField(key));
+    }
+
+    for (const key of VITAL_KEYS) {
+      els.vitalFields.appendChild(
+        FIELD_DEFS[key].options ? makeSelectField(key) : makeNumberField(key)
+      );
+    }
+
+    /* Attributes: base then current for each stat. */
+    const head = document.createElement("div");
+    head.className = "stat-head";
+    for (const text of ["Attribute", "Base", "Current"]) {
+      const span = document.createElement("span");
+      span.textContent = text;
+      head.appendChild(span);
+    }
+    els.attributeFields.appendChild(head);
+
+    for (const stat of STATS) {
+      const row = document.createElement("div");
+      row.className = "stat-row";
+
+      const nameCell = document.createElement("div");
+      nameCell.className = "stat-name";
+      nameCell.textContent = stat.label;
+
+      const meta = document.createElement("span");
+      meta.className = "field-meta";
+      meta.textContent = `0x${hex(stat.baseOff)} / 0x${hex(stat.currentOff)}`;
+      nameCell.appendChild(meta);
+      row.appendChild(nameCell);
+
+      for (const [key, kind] of [[stat.baseKey, "base"], [stat.currentKey, "current"]]) {
+        const input = document.createElement("input");
+        input.type = "number";
+        input.id = `field_${key}`;
+        input.min = "0";
+        input.max = "255";
+        input.step = "1";
+        input.inputMode = "numeric";
+        input.dataset.key = key;
+        input.setAttribute("aria-label", `${stat.label} ${kind}`);
+        input.title = `Range 0–255 (uint8 at record offset 0x${hex(FIELD_DEFS[key].off)})`;
+        input.addEventListener("input", handleNumberInput);
+        input.addEventListener("change", handleNumberChange);
+        state.numberInputs.set(key, input);
+        row.appendChild(input);
+      }
+
+      els.attributeFields.appendChild(row);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Input handlers
+   * ------------------------------------------------------------------ */
+  function handleNumberInput(event) {
+    const input = event.target;
+    const key = input.dataset.key;
+    if (!key || input.value === "") return;
+
+    const value = Number(input.value);
+    if (!Number.isFinite(value) || !Number.isInteger(value)) return;
+    if (value < 0 || value > TYPE_MAX[FIELD_DEFS[key].type]) return;
+
+    writeField(key, value);
+    refreshSummaries();
+  }
+
+  function handleNumberChange(event) {
+    const input = event.target;
+    const key = input.dataset.key;
+    if (!key) return;
+
+    const max = TYPE_MAX[FIELD_DEFS[key].type];
+    let value = Number(input.value);
+    if (!Number.isFinite(value)) value = readField(key);
+    value = Math.max(0, Math.min(max, Math.trunc(value)));
+
+    const written = writeField(key, value);
+    input.value = String(written);
+    refreshSummaries();
+  }
+
+  function handleSelectChange(event) {
+    const select = event.target;
+    const key = select.dataset.key;
+    if (!key) return;
+
+    const value = Number(select.value);
+    if (!Number.isFinite(value)) return;
+
+    writeField(key, value);
+    refreshAll();
+  }
+
+  function handleNameInput(event) {
+    const value = sanitizeName(event.target.value);
+    writeName(value);
+    refreshSummaries();
+  }
+
+  function handleNameChange(event) {
+    let value = sanitizeName(event.target.value).replace(/\s+$/, "").toUpperCase();
+    event.target.value = value;
+    writeName(value);
+    refreshSummaries();
+  }
+
+  function handleLocationChange(event) {
+    const value = Number(event.target.value);
+    state.bytes[STATUS_OFFSET + state.slot] = value;
+    updateDirtyBadge();
+    refreshAll();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Refreshing the UI
+   * ------------------------------------------------------------------ */
+  function setSelectValue(select, value, unknownPrefix = "Unknown", useHex = false) {
+    const stringValue = String(value);
+    let match = Array.from(select.options).find(
+      (option) => option.value === stringValue && option.dataset.unknown !== "1"
+    );
+
+    for (const option of Array.from(select.options)) {
+      if (option.dataset.unknown === "1") option.remove();
+    }
+
+    if (!match) {
+      const option = document.createElement("option");
+      option.value = stringValue;
+      option.textContent = `${unknownPrefix} (${useHex ? `0x${hex(value)}` : value})`;
+      option.dataset.unknown = "1";
+      select.appendChild(option);
+      match = option;
+    }
+
+    select.value = stringValue;
+  }
+
+  function refreshForm() {
+    if (!state.loaded) return;
+
+    state.nameInput.value = readName();
+
+    for (const [key, input] of state.numberInputs) {
+      input.value = String(readField(key));
+    }
+
+    for (const [key, select] of state.selectInputs) {
+      setSelectValue(
+        select,
+        readField(key),
+        key === "condition" ? "Flags" : "Unknown",
+        key === "condition"
+      );
+    }
+
+    setSelectValue(
+      state.locationSelect,
+      state.bytes[STATUS_OFFSET + state.slot],
+      "Unknown location"
+    );
+
+    updateHeader();
+    updateEmptyNotice();
+    updateDirtyBadge();
+  }
+
+  function refreshSummaries() {
+    if (!state.loaded) return;
+    updateHeader();
+    updateEmptyNotice();
+    updateSlotGrid();
+    updateDirtyBadge();
+  }
+
+  function refreshAll() {
+    if (!state.loaded) return;
+    refreshForm();
+    updateSlotGrid();
+  }
+
+  function updateHeader() {
+    if (!state.loaded) return;
+
+    const base = slotBase();
+    const status = state.bytes[STATUS_OFFSET + state.slot];
+    const name = readName();
+    const levelBase = readField("levelBase");
+    const levelCurrent = readField("levelCurrent");
+    const classValue = readField("class");
+    const level = levelCurrent || levelBase;
+
+    els.charSlotLabel.textContent =
+      `Character slot ${String(state.slot + 1).padStart(2, "0")} · record 0x${hex(base, 3)}`;
+
+    els.charName.textContent = status === 0 ? "Empty slot" : (name || "Unnamed character");
+
+    els.charBadges.replaceChildren();
+
+    const addBadge = (text, tone = "") => {
+      const badge = document.createElement("span");
+      badge.className = `badge ${tone}`.trim();
+      badge.textContent = text;
+      els.charBadges.appendChild(badge);
+    };
+
+    if (level) addBadge(`Level ${level}`, "gold");
+    addBadge(optionLabel(CLASS_OPTIONS, classValue, "Unknown class"));
+    addBadge(optionLabel(TOWN_OPTIONS, status, "Unknown location"), status === 0 ? "warn" : "");
+
+    const condition = conditionInfo(readField("condition"));
+    addBadge(condition.label, condition.tone);
+  }
+
+  function updateEmptyNotice() {
+    if (!state.loaded) return;
+
+    const status = state.bytes[STATUS_OFFSET + state.slot];
+    if (status === 0) {
+      els.emptyNotice.hidden = false;
+      els.emptyNotice.textContent =
+        `Slot ${String(state.slot + 1).padStart(2, "0")} is marked unused (slot status 0). ` +
+        "Its record fields are still editable; choose a town in Location / Town to make the character active.";
+    } else {
+      els.emptyNotice.hidden = true;
+      els.emptyNotice.textContent = "";
+    }
+  }
+
+  function updateSlotGrid() {
+    if (!state.loaded) return;
+
+    els.slotGrid.replaceChildren();
+
+    for (let index = 0; index < SLOT_COUNT; index += 1) {
+      const base = slotBase(index);
+      const status = state.bytes[STATUS_OFFSET + index];
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "slot";
+      if (index === state.slot) button.classList.add("is-selected");
+      if (status === 0) button.classList.add("is-empty");
+      button.setAttribute("aria-pressed", index === state.slot ? "true" : "false");
+
+      const indexNode = document.createElement("span");
+      indexNode.className = "slot-index";
+      indexNode.textContent = String(index + 1).padStart(2, "0");
+
+      const body = document.createElement("span");
+      body.className = "slot-body";
+
+      const nameNode = document.createElement("span");
+      nameNode.className = "slot-name";
+
+      const townNode = document.createElement("span");
+      townNode.className = "slot-town";
+
+      if (status === 0) {
+        nameNode.textContent = "Empty";
+        townNode.textContent = "Unused";
+        button.setAttribute("aria-label", `Slot ${index + 1}, empty`);
+      } else {
+        const name = readName(index);
+        nameNode.textContent = name || "Unnamed";
+        townNode.textContent = optionLabel(TOWN_OPTIONS, status, "Unknown");
+        button.setAttribute("aria-label",
+          `Slot ${index + 1}, ${name || "unnamed"}, ${optionLabel(TOWN_OPTIONS, status, "unknown location")}`);
+      }
+
+      body.append(nameNode, townNode);
+      button.append(indexNode, body);
+      button.addEventListener("click", () => selectSlot(index));
+      els.slotGrid.appendChild(button);
+    }
+
+    const selected = els.slotGrid.querySelector(".slot.is-selected");
+    if (selected) {
+      const gridRect = els.slotGrid.getBoundingClientRect();
+      const buttonRect = selected.getBoundingClientRect();
+      if (buttonRect.left < gridRect.left || buttonRect.right > gridRect.right) {
+        els.slotGrid.scrollLeft += buttonRect.left - gridRect.left - 8;
+      }
+    }
+  }
+
+  function updateDirtyBadge() {
+    if (!state.loaded) return;
+
+    let dirty = false;
+    for (let i = 0; i < state.bytes.length; i += 1) {
+      if (state.bytes[i] !== state.original[i]) {
+        dirty = true;
+        break;
+      }
+    }
+
+    els.dirtyBadge.textContent = dirty ? "Modified" : "Unchanged";
+    els.dirtyBadge.className = `badge ${dirty ? "warn" : "ok"}`;
+  }
+
+  function selectSlot(index) {
+    if (index < 0 || index >= SLOT_COUNT) return;
+    state.slot = index;
+    refreshAll();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  File operations
+   * ------------------------------------------------------------------ */
+  function describeFormat(bytes) {
+    if (bytes.length === BASE_SIZE) {
+      return "Original roster.dat layout";
+    }
+
+    let hasMapsChunk = false;
+    const scanEnd = Math.min(bytes.length - 3, BASE_SIZE + 64);
+    for (let i = BASE_SIZE; i < scanEnd; i += 1) {
+      if (bytes[i] === 0x4D && bytes[i + 1] === 0x41 && bytes[i + 2] === 0x50 && bytes[i + 3] === 0x53) {
+        hasMapsChunk = true;
+        break;
+      }
+    }
+
+    const extra = bytes.length - BASE_SIZE;
+    return hasMapsChunk
+      ? `ScummVM save · MAPS chunk · ${formatNumber(extra)} extra bytes preserved`
+      : `Extended save · ${formatNumber(extra)} extra bytes preserved`;
+  }
+
+  function findFirstOccupiedSlot() {
+    for (let index = 0; index < SLOT_COUNT; index += 1) {
+      const status = state.bytes[STATUS_OFFSET + index];
+      if (status >= 1 && status <= 5) return index;
+    }
+    return 0;
+  }
+
+  async function loadFile(file) {
+    if (!file) return;
+
+    let buffer;
+    try {
+      buffer = await file.arrayBuffer();
+    } catch (error) {
+      toast(`Could not read “${file.name}”.`, "error", 6000);
+      return;
+    }
+
+    if (buffer.byteLength < BASE_SIZE) {
+      toast(
+        `“${file.name}” is ${formatNumber(buffer.byteLength)} bytes. ` +
+        `A roster file must be at least ${formatNumber(BASE_SIZE)} bytes (0x900).`,
+        "error",
+        7000
+      );
+      return;
+    }
+
+    state.original = new Uint8Array(buffer.slice(0));
+    state.bytes = new Uint8Array(buffer.slice(0));
+    state.view = new DataView(state.bytes.buffer);
+    state.fileName = file.name || "roster.dat";
+    state.loaded = true;
+    state.slot = findFirstOccupiedSlot();
+
+    if (!state.nameInput) buildForm();
+
+    els.fileName.textContent = state.fileName;
+    els.fileMeta.textContent =
+      `${formatNumber(state.bytes.length)} bytes · ${describeFormat(state.bytes)}`;
+
+    els.dropzoneSection.hidden = true;
+    els.editor.hidden = false;
+    els.topbarActions.hidden = false;
+
+    refreshAll();
+    toast(`Loaded ${state.fileName} — ${formatNumber(state.bytes.length)} bytes.`, "success");
+  }
+
+  function downloadFile() {
+    if (!state.loaded) return;
+
+    const blob = new Blob([state.bytes], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = state.fileName || "roster.dat";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    toast(`Download started for ${link.download}.`, "success");
+  }
+
+  function resetFile() {
+    if (!state.loaded) return;
+
+    state.bytes.set(state.original);
+    state.view = new DataView(state.bytes.buffer);
+    refreshAll();
+    toast("Reverted every change to the originally loaded file.", "success");
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Quick helpers
+   * ------------------------------------------------------------------ */
+  function fullHeal() {
+    if (!state.loaded) return;
+
+    const healthyMax = readField("hpHealthyMax");
+    writeField("hpCurrent", healthyMax);
+    writeField("hpEffectiveMax", healthyMax);
+    writeField("spCurrent", readField("spBase"));
+    writeField("condition", 0);
+    refreshAll();
+
+    const name = readName() || `slot ${state.slot + 1}`;
+    toast(`Restored HP and SP, and cleared conditions for ${name}.`, "success");
+  }
+
+  function maxStats() {
+    if (!state.loaded) return;
+
+    for (const stat of STATS) {
+      writeField(stat.baseKey, 255);
+      writeField(stat.currentKey, 255);
+    }
+    refreshAll();
+
+    const name = readName() || `slot ${state.slot + 1}`;
+    toast(`Set all seven attributes to 255 for ${name}.`, "success");
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Wiring
+   * ------------------------------------------------------------------ */
+  els.fileInput.addEventListener("change", (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (file) loadFile(file);
+  });
+
+  els.dropzone.addEventListener("click", () => els.fileInput.click());
+  els.dropzone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      els.fileInput.click();
+    }
+  });
+
+  els.loadAnotherBtn.addEventListener("click", () => els.fileInput.click());
+  els.downloadBtn.addEventListener("click", downloadFile);
+  els.resetBtn.addEventListener("click", resetFile);
+  els.healBtn.addEventListener("click", fullHeal);
+  els.maxStatsBtn.addEventListener("click", maxStats);
+  els.charForm.addEventListener("submit", (event) => event.preventDefault());
+
+  let dragDepth = 0;
+
+  window.addEventListener("dragenter", (event) => {
+    if (event.dataTransfer && Array.from(event.dataTransfer.types || []).includes("Files")) {
+      event.preventDefault();
+      dragDepth += 1;
+      document.body.classList.add("is-dragging");
+    }
+  });
+
+  window.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+  });
+
+  window.addEventListener("dragleave", (event) => {
+    event.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) document.body.classList.remove("is-dragging");
+  });
+
+  window.addEventListener("drop", (event) => {
+    event.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove("is-dragging");
+
+    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) loadFile(file);
+  });
+})();
+</script>
+</body>
+</html>
