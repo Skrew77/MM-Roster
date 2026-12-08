@@ -17,7 +17,7 @@ A lightweight, client-side savegame and roster editor for **Might and Magic: Boo
 
 ## 🚀 Usage
 
-1. Open the editor (`index.html` locally in any modern browser, or via GitHub Pages).
+1. Open the editor (`index.html` locally in any modern browser, or via [GitHub Pages](https://skrew77.github.io/MM-Roster/)).
 2. Drag and drop your save file onto the altar (or click **Offer Your Scroll** to browse your disk).
 3. Select a character slot and modify their attributes, resources, or status.
 4. Click **Download Modified Save** and replace your original save file (make sure to keep a backup!).
