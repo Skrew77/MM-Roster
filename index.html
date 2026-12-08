@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Might &amp; Magic I — Roster Editor</title>
+<title>Temple of Game Restoration — Might &amp; Magic I</title>
 <style>
   :root {
     --bg: #0b0d12;
@@ -171,6 +171,11 @@
     color: var(--gold);
   }
   .drop-icon svg { width: 34px; height: 34px; }
+  .dropzone h3 {
+    margin: 0 0 2px;
+    font-family: var(--serif);
+    line-height: 1.2;
+  }
   .dropzone h1 {
     margin: 0 0 10px;
     font-family: var(--serif);
@@ -575,6 +580,96 @@
   .stat-name { display: flex; flex-direction: column; gap: 1px; font-size: 13px; font-weight: 600; }
   .stat-name .field-meta { font-weight: 400; }
   .stat-row input[type="number"] { padding: 7px 9px; }
+  .stat-row .field-issues { grid-column: 1 / -1; }
+  .field-span-2 { grid-column: span 2; }
+
+  /* ---------- XP for level helper ---------- */
+  .xp-helper {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px;
+    border: 1px dashed var(--border);
+    border-radius: 7px;
+    background: rgba(16, 20, 28, 0.55);
+  }
+  .xp-helper-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+  .xp-helper-label { color: var(--muted); font-size: 11px; font-weight: 650; white-space: nowrap; }
+  .xp-helper-row input[type="number"] { width: 72px; flex: none; padding: 6px 8px; }
+  .xp-helper-row .btn { padding: 6px 10px; }
+  .xp-helper-hint { color: var(--dim); font-size: 11px; line-height: 1.4; }
+
+  /* ---------- Validation ---------- */
+  .btn:disabled,
+  .btn:disabled:hover {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: var(--panel-2);
+    border-color: var(--border);
+    transform: none;
+  }
+  .btn.fix-all:not(:disabled) {
+    border-color: rgba(232, 184, 108, 0.55);
+    background: var(--warn-dim);
+    color: var(--warn);
+  }
+  .btn.fix-all:not(:disabled):hover { background: rgba(232, 184, 108, 0.2); }
+
+  input.is-invalid-warn,
+  select.is-invalid-warn,
+  input.is-invalid-warn:hover,
+  select.is-invalid-warn:hover,
+  input.is-invalid-warn:focus,
+  select.is-invalid-warn:focus {
+    border-color: var(--warn);
+    box-shadow: 0 0 0 3px rgba(232, 184, 108, 0.16);
+  }
+  input.is-invalid-bad,
+  select.is-invalid-bad,
+  input.is-invalid-bad:hover,
+  select.is-invalid-bad:hover,
+  input.is-invalid-bad:focus,
+  select.is-invalid-bad:focus {
+    border-color: var(--bad);
+    box-shadow: 0 0 0 3px rgba(229, 123, 130, 0.16);
+  }
+
+  .field-issues { display: flex; flex-direction: column; gap: 5px; }
+  .field-issues:empty { display: none; }
+  .issue {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 6px 8px;
+    border: 1px solid rgba(232, 184, 108, 0.28);
+    border-radius: 6px;
+    background: var(--warn-dim);
+    color: var(--warn);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .issue.bad {
+    border-color: rgba(229, 123, 130, 0.3);
+    background: var(--bad-dim);
+    color: var(--bad);
+  }
+  .issue-text { flex: 1 1 120px; min-width: 0; }
+  .btn-fix {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-fix:hover { background: rgba(255, 255, 255, 0.07); }
 
   .save-note {
     margin-top: 18px;
@@ -671,6 +766,7 @@
     .brand-title { font-size: 19px; }
     .dropzone { padding: 34px 20px; }
     .fields { grid-template-columns: 1fr; }
+    .field-span-2 { grid-column: auto; }
     .stat-head, .stat-row { grid-template-columns: minmax(100px, 1fr) 78px 78px; gap: 8px; }
     .card { padding: 15px; }
     .char-header { padding: 17px; }
@@ -692,8 +788,8 @@
       </svg>
     </div>
     <div class="brand-text">
-      <span class="brand-kicker">Might &amp; Magic I</span>
-      <span class="brand-title">Roster Editor</span>
+      <span class="brand-title">Temple of Game Restoration</span>
+      <span class="brand-kicker">Might &amp; Magic I roster editor</span>
     </div>
   </div>
   <div class="topbar-actions" id="topbarActions" hidden>
@@ -717,15 +813,16 @@
           <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>
         </svg>
       </div>
-      <h1>Load a roster save</h1>
-      <p>Drop your <strong>ROSTER.DTA</strong> / <strong>roster.dat</strong> file here, or choose it from disk. ScummVM roster saves with appended chunks are supported too.</p>
-      <span class="browse">Browse files</span>
+      <h3>Welcome to the</h3>
+      <h1>Temple of Game Restoration</h1>
+      <p>Step forward, traveler, and lay thy <strong>roster.dta</strong> scroll upon the stone altair, or&nbsp;summon it from your mortal disk.<br>Enchanted scrolls forged by ScummVM are accepted too.</p>
+      <span class="browse">Offer Your Scroll</span>
       <ul class="file-hints">
-        <li>Original: 2,304 bytes (0x900)</li>
-        <li>18 slots × 127-byte records</li>
-        <li>Little-endian binary</li>
+        <li>Sacred size: 2,304 runes</li>
+        <li>Up to 18 souls</li>
+        <li>Little-endian scripture</li>
       </ul>
-      <p class="privacy-note">Everything runs locally in your browser. Nothing is uploaded anywhere.</p>
+      <p class="privacy-note">All rituals are performed locally within your own browser. No offerings are ever sent to distant clouds.</p>
     </div>
   </section>
 
@@ -739,7 +836,7 @@
           </svg>
         </span>
         <div>
-          <div class="file-name" id="fileName">roster.dat</div>
+          <div class="file-name" id="fileName">roster.dta</div>
           <div class="file-meta" id="fileMeta">—</div>
         </div>
       </div>
@@ -772,6 +869,9 @@
             <button type="button" class="btn small" id="maxStatsBtn" title="Set every base and current attribute to 255 (the uint8 maximum).">
               Max Stats
             </button>
+            <button type="button" class="btn small fix-all" id="fixAllBtn" disabled title="Apply every suggested fix for this character.">
+              Fix All Issues (0)
+            </button>
           </div>
         </div>
 
@@ -799,6 +899,12 @@
               <h2 class="card-title">Attributes</h2>
               <div class="stats" id="attributeFields"></div>
             </section>
+
+            <section class="card resistances-card">
+              <h2 class="card-title">Resistances</h2>
+              <div class="stats" id="resistanceFields"></div>
+              <p class="card-note">Percentages, stored base then current at 0x58–0x67. Each race usually starts with some resistances (see roster.md); these are hints, not requirements.</p>
+            </section>
           </div>
         </form>
 
@@ -811,7 +917,7 @@
 </main>
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
-<input type="file" id="fileInput" accept=".dat,.dta,.sav,.bin,application/octet-stream" hidden>
+<input type="file" id="fileInput" accept=".dta,.sav,.bin,application/octet-stream" hidden>
 
 <script>
 (() => {
@@ -938,14 +1044,92 @@
   };
 
   const STATS = [
-    { label: "Might",       baseKey: "mightBase",       currentKey: "mightCurrent",       baseOff: 0x17, currentOff: 0x18 },
-    { label: "Intellect",   baseKey: "intellectBase",   currentKey: "intellectCurrent",   baseOff: 0x15, currentOff: 0x16 },
-    { label: "Personality", baseKey: "personalityBase", currentKey: "personalityCurrent", baseOff: 0x19, currentOff: 0x1A },
-    { label: "Endurance",   baseKey: "enduranceBase",   currentKey: "enduranceCurrent",   baseOff: 0x1B, currentOff: 0x1C },
-    { label: "Speed",       baseKey: "speedBase",       currentKey: "speedCurrent",       baseOff: 0x1D, currentOff: 0x1E },
-    { label: "Accuracy",    baseKey: "accuracyBase",    currentKey: "accuracyCurrent",    baseOff: 0x1F, currentOff: 0x20 },
-    { label: "Luck",        baseKey: "luckBase",        currentKey: "luckCurrent",        baseOff: 0x21, currentOff: 0x22 }
+    { id: "might",       label: "Might",       baseKey: "mightBase",       currentKey: "mightCurrent",       baseOff: 0x17, currentOff: 0x18 },
+    { id: "intellect",   label: "Intellect",   baseKey: "intellectBase",   currentKey: "intellectCurrent",   baseOff: 0x15, currentOff: 0x16 },
+    { id: "personality", label: "Personality", baseKey: "personalityBase", currentKey: "personalityCurrent", baseOff: 0x19, currentOff: 0x1A },
+    { id: "endurance",   label: "Endurance",   baseKey: "enduranceBase",   currentKey: "enduranceCurrent",   baseOff: 0x1B, currentOff: 0x1C },
+    { id: "speed",       label: "Speed",       baseKey: "speedBase",       currentKey: "speedCurrent",       baseOff: 0x1D, currentOff: 0x1E },
+    { id: "accuracy",    label: "Accuracy",    baseKey: "accuracyBase",    currentKey: "accuracyCurrent",    baseOff: 0x1F, currentOff: 0x20 },
+    { id: "luck",        label: "Luck",        baseKey: "luckBase",        currentKey: "luckCurrent",        baseOff: 0x21, currentOff: 0x22 }
   ];
+
+  // Resistances 0x58–0x67: one byte base, then one byte current (roster.md).
+  const RESISTANCES = [
+    ["magic", "Magic", 0x58],
+    ["fire", "Fire", 0x5A],
+    ["cold", "Cold", 0x5C],
+    ["electricity", "Electricity", 0x5E],
+    ["acid", "Acid", 0x60],
+    ["fear", "Fear", 0x62],
+    ["poison", "Poison", 0x64],
+    ["sleep", "Sleep", 0x66]
+  ].map(([id, label, off]) => {
+    const cap = id.charAt(0).toUpperCase() + id.slice(1);
+    return {
+      id: `res-${id}`,
+      resId: id,
+      label,
+      baseKey: `res${cap}Base`,
+      currentKey: `res${cap}Current`,
+      baseOff: off,
+      currentOff: off + 1
+    };
+  });
+
+  for (const res of RESISTANCES) {
+    FIELD_DEFS[res.baseKey] = { off: res.baseOff, type: "u8" };
+    FIELD_DEFS[res.currentKey] = { off: res.currentOff, type: "u8" };
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Game rules — "Game Mechanics & Validation Rules" in roster.md
+   * ------------------------------------------------------------------ */
+  const CLASS_ID = { KNIGHT: 1, PALADIN: 2, ARCHER: 3, CLERIC: 4, SORCERER: 5, ROBBER: 6 };
+
+  // XP thresholds: XP must be > threshold (>= threshold + 1) to hold the level.
+  const XP_GROUP_A_CLASSES = new Set([CLASS_ID.KNIGHT, CLASS_ID.ROBBER, CLASS_ID.CLERIC]);
+  const XP_TABLES = {
+    A: { levels: { 2: 1500, 3: 3000, 4: 6000, 5: 12000, 6: 24000, 7: 48000, 8: 96000, 9: 192000 }, step: 150000 },
+    B: { levels: { 2: 2000, 3: 4000, 4: 8000, 5: 16000, 6: 32000, 7: 64000, 8: 128000, 9: 256000 }, step: 200000 }
+  };
+
+  // Attribute value (inclusive upper bound) -> SP per level. Verified original MM1.
+  const SP_PER_LEVEL_TABLE = [
+    [13, 3], [15, 4], [17, 5], [19, 6], [22, 7], [26, 8], [30, 9], [45, 10],
+    [60, 11], [75, 12], [90, 13], [105, 14], [120, 15], [135, 16], [150, 17],
+    [175, 18], [200, 19], [225, 20], [250, 21], [255, 22]
+  ];
+
+  // Spell casters: which attribute drives SP and whether they cast from level 1.
+  const SP_CASTERS = {
+    [CLASS_ID.CLERIC]:   { statId: "personality", fullCaster: true },
+    [CLASS_ID.SORCERER]: { statId: "intellect",   fullCaster: true },
+    [CLASS_ID.PALADIN]:  { statId: "personality", fullCaster: false },
+    [CLASS_ID.ARCHER]:   { statId: "intellect",   fullCaster: false }
+  };
+
+  // Class attribute floors. Racial stat modifiers are ignored.
+  const CLASS_MIN_VALUE = 12;
+  const CLASS_MINIMUMS = {
+    [CLASS_ID.KNIGHT]:   ["might"],
+    [CLASS_ID.PALADIN]:  ["might", "personality", "endurance"],
+    [CLASS_ID.ARCHER]:   ["intellect", "accuracy"],
+    [CLASS_ID.CLERIC]:   ["personality"],
+    [CLASS_ID.SORCERER]: ["intellect"],
+    [CLASS_ID.ROBBER]:   []
+  };
+
+  // Racial minimum resistances (percent), keyed by race value.
+  const RACE_RESISTANCE_MINIMUMS = {
+    1: {},                                    // Human
+    2: { sleep: 50, fear: 50 },               // Elf
+    3: { poison: 25, magic: 25 },             // Dwarf
+    4: { magic: 50 },                         // Gnome
+    5: { sleep: 25, poison: 25, fear: 25 }    // Half-Orc
+  };
+
+  const COND_UNCONSCIOUS = 0x40;
+  const COND_BAD = 0x80;
 
   const FIELD_LABELS = {
     sex: "Sex",
@@ -985,12 +1169,16 @@
     original: null,   // pristine copy of the loaded file
     bytes: null,      // working copy, modified in place
     view: null,       // DataView over bytes.buffer
-    fileName: "roster.dat",
+    fileName: "roster.dta",
     slot: 0,
     nameInput: null,
     locationSelect: null,
     numberInputs: new Map(), // key -> <input>
-    selectInputs: new Map()  // key -> <select>
+    selectInputs: new Map(), // key -> <select>
+    issueHosts: new Map(),   // anchor id -> container for inline warnings
+    issues: [],              // validation issues for the selected character
+    xpHelper: null,          // "XP for level" controls under Experience
+    xpTargetSlot: -1         // slot the XP target level was last initialised for
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1013,9 +1201,11 @@
     progressionFields: $("progressionFields"),
     vitalFields: $("vitalFields"),
     attributeFields: $("attributeFields"),
+    resistanceFields: $("resistanceFields"),
     charForm: $("charForm"),
     healBtn: $("healBtn"),
     maxStatsBtn: $("maxStatsBtn"),
+    fixAllBtn: $("fixAllBtn"),
     downloadBtn: $("downloadBtn"),
     resetBtn: $("resetBtn"),
     loadAnotherBtn: $("loadAnotherBtn"),
@@ -1212,7 +1402,7 @@
     input.addEventListener("input", handleNumberInput);
     input.addEventListener("change", handleNumberChange);
 
-    wrap.appendChild(input);
+    wrap.append(input, makeIssueHost(key));
     state.numberInputs.set(key, input);
     return wrap;
   }
@@ -1228,7 +1418,7 @@
     populateOptions(select, def.options, Boolean(def.hexValues));
     select.addEventListener("change", handleSelectChange);
 
-    wrap.appendChild(select);
+    wrap.append(select, makeIssueHost(key));
     state.selectInputs.set(key, select);
     return wrap;
   }
@@ -1271,37 +1461,160 @@
       els.progressionFields.appendChild(makeNumberField(key));
     }
 
+    /* Experience spans two columns so the "XP for level" helper fits. */
+    const xpWrap = state.numberInputs.get("experience").closest(".field");
+    xpWrap.classList.add("field-span-2");
+    xpWrap.appendChild(makeXpHelper());
+
     for (const key of VITAL_KEYS) {
       els.vitalFields.appendChild(
         FIELD_DEFS[key].options ? makeSelectField(key) : makeNumberField(key)
       );
     }
 
-    /* Attributes: base then current for each stat. */
+    /* Attributes and resistances: base then current for each entry. */
+    buildPairTable(els.attributeFields, STATS, "Attribute");
+    buildPairTable(els.resistanceFields, RESISTANCES, "Resistance", "%");
+  }
+
+  /* Raise XP to what a target level needs, without touching the level, so
+     the character can train up in game with the original level-up rules. */
+  function makeXpHelper() {
+    const box = document.createElement("div");
+    box.className = "xp-helper";
+
+    const row = document.createElement("div");
+    row.className = "xp-helper-row";
+
+    const label = document.createElement("label");
+    label.className = "xp-helper-label";
+    label.htmlFor = "xpTargetLevel";
+    label.textContent = "XP for level";
+
+    const target = document.createElement("input");
+    target.type = "number";
+    target.id = "xpTargetLevel";
+    target.min = "2";
+    target.max = "255";
+    target.step = "1";
+    target.inputMode = "numeric";
+    target.title = "Target level. Only XP changes; train in game to gain the levels.";
+    target.addEventListener("input", updateXpHelper);
+    target.addEventListener("change", () => {
+      const level = clamp(Math.trunc(Number(target.value)) || 2, 2, 255);
+      target.value = String(level);
+      updateXpHelper();
+    });
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn small";
+    button.textContent = "Raise XP";
+    button.addEventListener("click", applyXpForLevel);
+
+    const hint = document.createElement("div");
+    hint.className = "xp-helper-hint";
+
+    row.append(label, target, button);
+    box.append(row, hint);
+    state.xpHelper = { target, button, hint };
+    return box;
+  }
+
+  function xpTargetLevel() {
+    const level = Math.trunc(Number(state.xpHelper.target.value));
+    return Number.isFinite(level) && level >= 2 && level <= 255 ? level : null;
+  }
+
+  function updateXpHelper() {
+    if (!state.loaded || !state.xpHelper) return;
+    const { target, button, hint } = state.xpHelper;
+
+    // New slot selected: suggest the next level up.
+    if (state.xpTargetSlot !== state.slot) {
+      state.xpTargetSlot = state.slot;
+      target.value = String(clamp(readField("levelBase") + 1, 2, 255));
+    }
+
+    const classValue = readField("class");
+    const className = optionLabel(CLASS_OPTIONS, classValue, "Unknown class");
+    const knownClass = CLASS_OPTIONS.some((option) => option.value === classValue);
+    const level = xpTargetLevel();
+    const xp = readField("experience");
+
+    button.disabled = true;
+    button.textContent = "Raise XP";
+    if (!knownClass) {
+      hint.textContent = "Set a valid class to calculate the XP needed.";
+      return;
+    }
+    if (level === null) {
+      hint.textContent = "Enter a target level from 2 to 255.";
+      return;
+    }
+
+    const required = xpThreshold(classValue, level) + 1;
+    if (xp >= required) {
+      hint.textContent =
+        `Already has enough XP for Level ${level} ${className} (needs ${formatNumber(required)}).`;
+      return;
+    }
+
+    button.disabled = false;
+    button.textContent = `Raise XP to ${formatNumber(required)}`;
+    hint.textContent =
+      `Level ${level} ${className} needs ${formatNumber(required)} XP. ` +
+      "Level stays the same; train in game to level up.";
+  }
+
+  function applyXpForLevel() {
+    if (!state.loaded) return;
+    const level = xpTargetLevel();
+    const classValue = readField("class");
+    if (level === null || !CLASS_OPTIONS.some((option) => option.value === classValue)) return;
+
+    const required = xpThreshold(classValue, level) + 1;
+    if (readField("experience") >= required) return;
+
+    writeField("experience", required);
+    refreshAll();
+    const name = readName() || `slot ${state.slot + 1}`;
+    toast(`Set XP to ${formatNumber(required)} for ${name}. Train in game to reach Level ${level}.`, "success");
+  }
+
+  function makeIssueHost(anchor) {
+    const host = document.createElement("div");
+    host.className = "field-issues";
+    host.setAttribute("aria-live", "polite");
+    state.issueHosts.set(anchor, host);
+    return host;
+  }
+
+  function buildPairTable(container, items, heading, unit = "") {
     const head = document.createElement("div");
     head.className = "stat-head";
-    for (const text of ["Attribute", "Base", "Current"]) {
+    for (const text of [heading, "Base", "Current"]) {
       const span = document.createElement("span");
       span.textContent = text;
       head.appendChild(span);
     }
-    els.attributeFields.appendChild(head);
+    container.appendChild(head);
 
-    for (const stat of STATS) {
+    for (const item of items) {
       const row = document.createElement("div");
       row.className = "stat-row";
 
       const nameCell = document.createElement("div");
       nameCell.className = "stat-name";
-      nameCell.textContent = stat.label;
+      nameCell.textContent = unit ? `${item.label} ${unit}` : item.label;
 
       const meta = document.createElement("span");
       meta.className = "field-meta";
-      meta.textContent = `0x${hex(stat.baseOff)} / 0x${hex(stat.currentOff)}`;
+      meta.textContent = `0x${hex(item.baseOff)} / 0x${hex(item.currentOff)}`;
       nameCell.appendChild(meta);
       row.appendChild(nameCell);
 
-      for (const [key, kind] of [[stat.baseKey, "base"], [stat.currentKey, "current"]]) {
+      for (const [key, kind] of [[item.baseKey, "base"], [item.currentKey, "current"]]) {
         const input = document.createElement("input");
         input.type = "number";
         input.id = `field_${key}`;
@@ -1310,7 +1623,7 @@
         input.step = "1";
         input.inputMode = "numeric";
         input.dataset.key = key;
-        input.setAttribute("aria-label", `${stat.label} ${kind}`);
+        input.setAttribute("aria-label", `${item.label} ${kind}`);
         input.title = `Range 0–255 (uint8 at record offset 0x${hex(FIELD_DEFS[key].off)})`;
         input.addEventListener("input", handleNumberInput);
         input.addEventListener("change", handleNumberChange);
@@ -1318,7 +1631,8 @@
         row.appendChild(input);
       }
 
-      els.attributeFields.appendChild(row);
+      row.appendChild(makeIssueHost(`row:${item.id}`));
+      container.appendChild(row);
     }
   }
 
@@ -1437,6 +1751,7 @@
     updateHeader();
     updateEmptyNotice();
     updateDirtyBadge();
+    renderValidation();
   }
 
   function refreshSummaries() {
@@ -1445,6 +1760,7 @@
     updateEmptyNotice();
     updateSlotGrid();
     updateDirtyBadge();
+    renderValidation();
   }
 
   function refreshAll() {
@@ -1584,7 +1900,7 @@
    * ------------------------------------------------------------------ */
   function describeFormat(bytes) {
     if (bytes.length === BASE_SIZE) {
-      return "Original roster.dat layout";
+      return "Original roster.dta layout";
     }
 
     let hasMapsChunk = false;
@@ -1634,7 +1950,7 @@
     state.original = new Uint8Array(buffer.slice(0));
     state.bytes = new Uint8Array(buffer.slice(0));
     state.view = new DataView(state.bytes.buffer);
-    state.fileName = file.name || "roster.dat";
+    state.fileName = file.name || "roster.dta";
     state.loaded = true;
     state.slot = findFirstOccupiedSlot();
 
@@ -1659,7 +1975,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = state.fileName || "roster.dat";
+    link.download = state.fileName || "roster.dta";
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -1675,6 +1991,402 @@
     state.view = new DataView(state.bytes.buffer);
     refreshAll();
     toast("Reverted every change to the originally loaded file.", "success");
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Validation — non-destructive. Issues are only reported here; bytes
+   *  change only when the user clicks a Fix button or Fix All.
+   * ------------------------------------------------------------------ */
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const statById = (id) => STATS.find((stat) => stat.id === id);
+  const resistanceById = (id) => RESISTANCES.find((res) => res.resId === id);
+
+  function xpThreshold(classValue, level) {
+    if (level < 2) return null;
+    const table = XP_GROUP_A_CLASSES.has(classValue) ? XP_TABLES.A : XP_TABLES.B;
+    return level <= 9 ? table.levels[level] : table.levels[9] + (level - 9) * table.step;
+  }
+
+  function expectedSpellLevel(classValue, level) {
+    if (classValue === CLASS_ID.CLERIC || classValue === CLASS_ID.SORCERER) {
+      return clamp(Math.floor((level + 1) / 2), 0, 7);
+    }
+    if (classValue === CLASS_ID.PALADIN || classValue === CLASS_ID.ARCHER) {
+      return clamp(Math.floor((level - 5) / 2), 0, 4);
+    }
+    return 0;
+  }
+
+  function spPerLevel(attribute) {
+    for (const [upTo, sp] of SP_PER_LEVEL_TABLE) {
+      if (attribute <= upTo) return sp;
+    }
+    return SP_PER_LEVEL_TABLE[SP_PER_LEVEL_TABLE.length - 1][1];
+  }
+
+  // Returns { expected, statLabel } — statLabel is null for non-casters.
+  // Max SP is stored in SP base, so it follows the base level and the base
+  // value of the spell attribute (Personality or Intellect).
+  function expectedMaxSp(classValue) {
+    const caster = SP_CASTERS[classValue];
+    if (!caster) return { expected: 0, statLabel: null };
+    const stat = statById(caster.statId);
+    const attribute = readField(stat.baseKey);
+    const level = readField("levelBase");
+    const perLevel = spPerLevel(attribute);
+    const levels = caster.fullCaster ? level : Math.max(0, level - 6);
+    return { expected: levels * perLevel, statLabel: stat.label, level, attribute, perLevel };
+  }
+
+  // Unconscious (bit 0x40) or any fixed state with 0x80 set (Stoned, Dead,
+  // Eradicated).
+  function isIncapacitated(condition) {
+    return condition >= COND_BAD || (condition & COND_UNCONSCIOUS) !== 0;
+  }
+
+  // Raise base and/or current of a base/current pair to at least `min`.
+  function raisePair(item, min) {
+    if (readField(item.baseKey) < min) writeField(item.baseKey, min);
+    if (readField(item.currentKey) < min) writeField(item.currentKey, min);
+  }
+
+  // The target is a healthy character: current values equal base values,
+  // condition Good, full HP/SP and no penalties. Hints point there; values
+  // only change when the user clicks a fix.
+  function validateCharacter() {
+    const issues = [];
+    if (!state.loaded || state.bytes[STATUS_OFFSET + state.slot] === 0) return issues;
+
+    const classValue = readField("class");
+    const raceValue = readField("race");
+    const knownClass = CLASS_OPTIONS.some((option) => option.value === classValue);
+    const className = optionLabel(CLASS_OPTIONS, classValue, "Unknown class");
+    const raceName = optionLabel(RACE_OPTIONS, raceValue, "Unknown race");
+    const levelBase = readField("levelBase");
+    const levelCurrent = readField("levelCurrent");
+
+    /* 1. Class minimum attributes (racial modifiers ignored). */
+    for (const statId of (knownClass ? CLASS_MINIMUMS[classValue] : [])) {
+      const stat = statById(statId);
+      const low = [stat.baseKey, stat.currentKey].filter((key) => readField(key) < CLASS_MIN_VALUE);
+      if (low.length === 0) continue;
+      issues.push({
+        anchor: `row:${stat.id}`,
+        fields: low,
+        severity: "warn",
+        message: `Requires ${stat.label} >= ${CLASS_MIN_VALUE} for ${className}`,
+        action: `raise to ${CLASS_MIN_VALUE}`,
+        fix: () => raisePair(stat, CLASS_MIN_VALUE)
+      });
+    }
+
+    /* 2. Typical racial resistances (a hint, not a requirement). */
+    const raceMinimums = RACE_RESISTANCE_MINIMUMS[raceValue] || {};
+    for (const [resId, min] of Object.entries(raceMinimums)) {
+      const res = resistanceById(resId);
+      const low = [res.baseKey, res.currentKey].filter((key) => readField(key) < min);
+      if (low.length === 0) continue;
+      issues.push({
+        anchor: `row:${res.id}`,
+        fields: low,
+        severity: "warn",
+        message: `${raceName} usually has at least ${min}% ${res.label} resistance`,
+        action: `raise to ${min}%`,
+        fix: () => raisePair(res, min)
+      });
+    }
+
+    /* 3. Healthy state: no current value below its base (no penalties). */
+    for (const item of [...STATS, ...RESISTANCES]) {
+      const base = readField(item.baseKey);
+      const current = readField(item.currentKey);
+      if (current >= base) continue;
+      const pct = item.resId ? "%" : "";
+      issues.push({
+        anchor: `row:${item.id}`,
+        fields: [item.currentKey],
+        severity: "warn",
+        message: item.resId
+          ? `Current ${item.label} resistance ${current}% is below base ${base}% (penalty)`
+          : `Current ${item.label} ${current} is below base ${base} (penalty)`,
+        action: `set current to ${base}${pct}`,
+        fix: () => {
+          const b = readField(item.baseKey);
+          if (readField(item.currentKey) < b) writeField(item.currentKey, b);
+        }
+      });
+    }
+
+    if (levelCurrent !== levelBase) {
+      issues.push({
+        anchor: "levelCurrent",
+        fields: ["levelCurrent"],
+        severity: "warn",
+        message: `Current level ${levelCurrent} should match base level ${levelBase}`,
+        action: `set to ${levelBase}`,
+        fix: () => writeField("levelCurrent", readField("levelBase"))
+      });
+    }
+
+    const acBase = readField("acBase");
+    const acCurrent = readField("acCurrent");
+    if (acCurrent < acBase) {
+      issues.push({
+        anchor: "acCurrent",
+        fields: ["acCurrent"],
+        severity: "warn",
+        message: `Current AC ${acCurrent} is below base AC ${acBase} (penalty)`,
+        action: `set to ${acBase}`,
+        fix: () => {
+          const b = readField("acBase");
+          if (readField("acCurrent") < b) writeField("acCurrent", b);
+        }
+      });
+    }
+
+    /* 4. HP / SP vs. condition, bounds, and full health. */
+    const hp = readField("hpCurrent");
+    const hpHealthy = readField("hpHealthyMax");
+    const hpMax = readField("hpEffectiveMax");
+    const condition = readField("condition");
+
+    // Effective max HP is lowered while poisoned, so only flag it if it
+    // exceeds the healthy maximum.
+    if (hpMax > hpHealthy) {
+      issues.push({
+        anchor: "hpEffectiveMax",
+        fields: ["hpEffectiveMax"],
+        severity: "bad",
+        message: `Effective max HP ${formatNumber(hpMax)} exceeds healthy max ${formatNumber(hpHealthy)}`,
+        action: `set to ${formatNumber(hpHealthy)}`,
+        fix: () => writeField("hpEffectiveMax", Math.min(readField("hpEffectiveMax"), readField("hpHealthyMax")))
+      });
+    }
+
+    const restoreHp = () => {
+      const max = readField("hpEffectiveMax");
+      if (max >= 1 && readField("hpCurrent") < max) writeField("hpCurrent", max);
+    };
+
+    // One rule for every condition: incapacitated (Unconscious, Stoned, Dead,
+    // Eradicated) <=> HP 0. Fixes adjust HP and keep the user's condition.
+    // Other flags (Poisoned, Diseased, ...) do not matter here.
+    const incapacitated = isIncapacitated(condition);
+    const conditionName = conditionInfo(condition).label;
+
+    if (incapacitated && hp > 0) {
+      issues.push({
+        anchor: "condition",
+        fields: ["condition", "hpCurrent"],
+        severity: "bad",
+        message: `${conditionName} character must have 0 HP`,
+        action: "set HP to 0",
+        fix: () => {
+          if (isIncapacitated(readField("condition"))) writeField("hpCurrent", 0);
+        }
+      });
+    } else if (!incapacitated && hp === 0) {
+      issues.push({
+        anchor: "condition",
+        fields: ["condition", "hpCurrent"],
+        severity: "bad",
+        message: "0 HP requires Unconscious, Stoned, Dead or Eradicated",
+        action: hpMax >= 1 ? `restore HP to ${formatNumber(hpMax)}` : "set Unconscious",
+        fix: () => {
+          if (isIncapacitated(readField("condition"))) return;
+          if (readField("hpEffectiveMax") >= 1) {
+            restoreHp();
+          } else {
+            // No HP to restore: the only consistent state is incapacitated.
+            writeField("condition", readField("condition") | COND_UNCONSCIOUS);
+          }
+        }
+      });
+    }
+
+    // HP bounds and "HP not full" only make sense for a conscious character.
+    if (!incapacitated && hp > hpMax) {
+      issues.push({
+        anchor: "hpCurrent",
+        fields: ["hpCurrent", "hpEffectiveMax"],
+        severity: "bad",
+        message: `Current HP ${formatNumber(hp)} exceeds Max HP ${formatNumber(hpMax)}`,
+        action: `set HP to ${formatNumber(hpMax)}`,
+        fix: () => writeField("hpCurrent", Math.min(readField("hpCurrent"), readField("hpEffectiveMax")))
+      });
+    } else if (!incapacitated && hp > 0 && hp < hpMax) {
+      issues.push({
+        anchor: "hpCurrent",
+        fields: ["hpCurrent"],
+        severity: "warn",
+        message: `HP ${formatNumber(hp)} is below max ${formatNumber(hpMax)}`,
+        action: `restore to ${formatNumber(hpMax)}`,
+        fix: restoreHp
+      });
+    }
+
+    const sp = readField("spCurrent");
+    const spMax = readField("spBase");
+    if (sp > spMax) {
+      issues.push({
+        anchor: "spCurrent",
+        fields: ["spCurrent", "spBase"],
+        severity: "bad",
+        message: `Current SP ${formatNumber(sp)} exceeds Max SP ${formatNumber(spMax)}`,
+        action: `set SP to ${formatNumber(spMax)}`,
+        fix: () => writeField("spCurrent", Math.min(readField("spCurrent"), readField("spBase")))
+      });
+    } else if (sp < spMax) {
+      issues.push({
+        anchor: "spCurrent",
+        fields: ["spCurrent"],
+        severity: "warn",
+        message: `SP ${formatNumber(sp)} is below max ${formatNumber(spMax)}`,
+        action: `restore to ${formatNumber(spMax)}`,
+        fix: () => writeField("spCurrent", readField("spBase"))
+      });
+    }
+
+    if (!knownClass) return issues;
+
+    /* 5. XP vs. level (base level) and class. */
+    const threshold = xpThreshold(classValue, levelBase);
+    if (threshold !== null && readField("experience") <= threshold) {
+      const required = threshold + 1;
+      issues.push({
+        anchor: "experience",
+        fields: ["experience", "levelBase"],
+        severity: "warn",
+        message: `Requires at least ${formatNumber(required)} XP for Level ${levelBase} ${className}`,
+        action: `set XP to ${formatNumber(required)}`,
+        fix: () => {
+          const t = xpThreshold(readField("class"), readField("levelBase"));
+          if (t !== null && readField("experience") <= t) writeField("experience", t + 1);
+        }
+      });
+    }
+
+    /* 6. Spell level — base and current both follow the base level. */
+    const expectedSpell = expectedSpellLevel(classValue, levelBase);
+    for (const key of ["spellLevelBase", "spellLevelCurrent"]) {
+      if (readField(key) === expectedSpell) continue;
+      issues.push({
+        anchor: key,
+        fields: [key],
+        severity: "warn",
+        message: `Expected Spell Level ${expectedSpell} for Level ${levelBase} ${className}`,
+        action: `set to ${expectedSpell}`,
+        fix: () => writeField(key, expectedSpellLevel(readField("class"), readField("levelBase")))
+      });
+    }
+
+    /* 7. Max SP from class, base level and base spell attribute. */
+    const maxSp = expectedMaxSp(classValue);
+    const { expected: expectedSp, statLabel } = maxSp;
+    if (spMax !== expectedSp) {
+      issues.push({
+        anchor: "spBase",
+        fields: statLabel ? ["spBase", "levelBase", statById(SP_CASTERS[classValue].statId).baseKey] : ["spBase"],
+        severity: "warn",
+        message: statLabel
+          ? `Expected Max SP: ${formatNumber(expectedSp)} based on Level and ${statLabel} ` +
+            `(Level ${maxSp.level}, ${statLabel} ${maxSp.attribute} → ${maxSp.perLevel} SP/level)`
+          : `Expected Max SP: 0 — ${className} is not a spell caster`,
+        action: `set to ${formatNumber(expectedSp)}`,
+        fix: () => writeField("spBase", expectedMaxSp(readField("class")).expected)
+      });
+    }
+
+    return issues;
+  }
+
+  function renderValidation() {
+    if (!state.loaded) return;
+
+    const issues = validateCharacter();
+    state.issues = issues;
+    updateXpHelper();
+
+    for (const host of state.issueHosts.values()) host.replaceChildren();
+    const inputs = [...state.numberInputs.values(), ...state.selectInputs.values()];
+    for (const input of inputs) {
+      input.classList.remove("is-invalid-warn", "is-invalid-bad");
+      input.removeAttribute("aria-invalid");
+    }
+
+    issues.forEach((issue, index) => {
+      for (const key of issue.fields) {
+        const input = state.numberInputs.get(key) || state.selectInputs.get(key);
+        if (!input) continue;
+        // A red issue wins over an amber one on the same input.
+        if (issue.severity === "bad") input.classList.remove("is-invalid-warn");
+        if (!input.classList.contains("is-invalid-bad")) {
+          input.classList.add(`is-invalid-${issue.severity}`);
+        }
+        input.setAttribute("aria-invalid", "true");
+      }
+
+      const host = state.issueHosts.get(issue.anchor);
+      if (!host) return;
+
+      const node = document.createElement("div");
+      node.className = `issue ${issue.severity}`;
+
+      const text = document.createElement("span");
+      text.className = "issue-text";
+      text.textContent = issue.message;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-fix";
+      button.textContent = `Fix: ${issue.action}`;
+      button.title = `Fix: ${issue.action}`;
+      button.addEventListener("click", () => applyFix(index));
+
+      node.append(text, button);
+      host.appendChild(node);
+    });
+
+    const count = issues.length;
+    els.fixAllBtn.textContent = `Fix All Issues (${count})`;
+    els.fixAllBtn.disabled = count === 0;
+    els.fixAllBtn.title = state.bytes[STATUS_OFFSET + state.slot] === 0
+      ? "Unused slot — validation skipped."
+      : count === 0
+        ? "No issues found for this character."
+        : `Apply all ${count} suggested fix${count === 1 ? "" : "es"} for this character.`;
+  }
+
+  function applyFix(index) {
+    const issue = state.issues[index];
+    if (!issue) return;
+    issue.fix();
+    refreshAll();
+    toast(`Fixed: ${issue.message}.`, "success", 2600);
+  }
+
+  function fixAllIssues() {
+    if (!state.loaded) return;
+
+    // Fixes can expose follow-up issues (e.g. a lower Max SP makes current
+    // SP too high), so repeat until stable, with a small pass limit.
+    let applied = 0;
+    for (let pass = 0; pass < 8; pass += 1) {
+      const issues = validateCharacter();
+      if (issues.length === 0) break;
+      for (const issue of issues) issue.fix();
+      applied += issues.length;
+    }
+    refreshAll();
+
+    const name = readName() || `slot ${state.slot + 1}`;
+    const remaining = state.issues.length;
+    toast(
+      remaining === 0
+        ? `Applied ${applied} fix${applied === 1 ? "" : "es"} for ${name}. No issues remain.`
+        : `Applied ${applied} fixes for ${name}; ${remaining} issue(s) still need attention.`,
+      remaining === 0 ? "success" : "error"
+    );
   }
 
   /* ------------------------------------------------------------------ *
@@ -1729,6 +2441,7 @@
   els.resetBtn.addEventListener("click", resetFile);
   els.healBtn.addEventListener("click", fullHeal);
   els.maxStatsBtn.addEventListener("click", maxStats);
+  els.fixAllBtn.addEventListener("click", fixAllIssues);
   els.charForm.addEventListener("submit", (event) => event.preventDefault());
 
   let dragDepth = 0;

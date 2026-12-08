@@ -1,4 +1,41 @@
-# MM-Roster
-<br/>Might and Magic save file editor.
-<br/>Currently supporting:
-- **Might and Magic - Book one** (DOS version)
+# Temple of Game Restoration (MM-Roster)
+
+> *"Step forward, traveler, and lay thy `ROSTER.DTA` upon the stone. Even the Gods of Game Restoration occasionally need a little help with hex values."*
+
+A lightweight, client-side savegame and roster editor for **Might and Magic: Book One – The Secret of the Inner Sanctum** (DOS & ScummVM versions). Runs entirely in your web browser with zero dependencies—no installation required and no save files are ever uploaded to a server.
+
+## ✨ Features
+
+- **100% Client-Side & Private:** All binary parsing and editing happen locally in your browser memory using JavaScript `DataView`.
+- **Full Roster Support:** Edit all 18 character slots (`ROSTER.DTA` and ScummVM save files).
+- **Comprehensive Character Editing:**
+  - **Identity & Location:** Name, Sex, Race, Class, Alignment, and current Town/Inn location.
+  - **Progression & Resources:** Level, Experience Points (XP), Gold, Gems, and Food.
+  - **Vitals & Magic:** Current/Max HP, Current/Max Spell Points (SP), Spell Caster Level, and Status Conditions.
+  - **Attributes & Resistances:** Base and temporary stats (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck) and elemental/status resistances.
+- **Non-Destructive Rules Validation:** Highlights rule inconsistencies (such as XP thresholds per class, expected Max SP, Spell Level, class attribute minimums, racial resistances, and HP vs. Condition states) with inline hints and one-click **Fix** buttons—without overwriting your edits unless you choose to.
+
+## 🚀 Usage
+
+1. Open the editor (`index.html` locally in any modern browser, or via GitHub Pages).
+2. Drag and drop your save file onto the altar (or click **Offer Your Scroll** to browse your disk).
+3. Select a character slot and modify their attributes, resources, or status.
+4. Click **Download Modified Save** and replace your original save file (make sure to keep a backup!).
+
+## 📂 Where to Find Your Save Files
+
+### Original DOS / DOSBox
+Look inside your *Might and Magic I* game directory for:
+- `ROSTER.DTA`
+
+### ScummVM
+ScummVM stores saves separately from the game data directory (look for files like `mm1.000`, `mm1-enh.000`, or `mm1-roster.dta`):
+- **Linux:** `~/.local/share/scummvm/saves/` *(or `~/.var/app/org.scummvm.ScummVM/data/scummvm/saves/` for Flatpak / `~/snap/scummvm/current/.local/share/scummvm/saves/` for Snap)*
+- **Windows:** `%APPDATA%\ScummVM\Saved games\`
+- **macOS:** `~/Library/Application Support/ScummVM/Savegames/`
+
+*(Tip: You can verify your exact save directory in ScummVM under **Global Options → Paths → Save Path**).*
+
+## ⚠️ Disclaimer
+
+Always back up your original `ROSTER.DTA` or ScummVM save file before overwriting it. May the Gods of Game Restoration smile upon your party!
