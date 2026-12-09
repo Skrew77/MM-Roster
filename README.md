@@ -13,6 +13,7 @@ A lightweight, client-side savegame and roster editor for **Might and Magic: Boo
   - **Progression & Resources:** Level, Experience Points (XP), Gold, Gems, and Food.
   - **Vitals & Magic:** Current/Max HP, Current/Max Spell Points (SP), Spell Caster Level, and Status Conditions.
   - **Attributes & Resistances:** Base and temporary stats (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck) and elemental/status resistances.
+- **Delete & Exchange Characters:** Clear a slot and mark it unused (matching the original game's empty-slot layout), or swap two slots to rearrange the party. Both keep physical slot positions stable.
 - **Non-Destructive Rules Validation:** Highlights rule inconsistencies (such as XP thresholds per class, expected Max SP, Spell Level, class attribute minimums, racial resistances, and HP vs. Condition states) with inline hints and one-click **Fix** buttons—without overwriting your edits unless you choose to.
 
 ## 🚀 Usage
@@ -20,7 +21,8 @@ A lightweight, client-side savegame and roster editor for **Might and Magic: Boo
 1. Open the editor (`index.html` locally in any modern browser, or via [GitHub Pages](https://skrew77.github.io/MM-Roster/)).
 2. Drag and drop your save file onto the altar (or click **Offer Your Scroll** to browse your disk).
 3. Select a character slot and modify their attributes, resources, or status.
-4. Click **Download Modified Save** and replace your original save file (make sure to keep a backup!).
+4. Use **Exchange** to swap the selected slot with another one, or **Delete Character** to free a slot.
+5. Click **Download Modified Save** and replace your original save file (make sure to keep a backup!).
 
 ## 📂 Where to Find Your Save Files
 

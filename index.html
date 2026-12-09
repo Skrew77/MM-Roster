@@ -417,6 +417,23 @@
   }
   .slot.is-empty .slot-name { color: var(--dim); font-weight: 500; font-style: italic; }
   .slot.is-empty .slot-index { color: #4d5668; }
+  .slot.is-exchange-source {
+    border-color: rgba(232, 184, 108, 0.8);
+    background: var(--warn-dim);
+  }
+  .slot.is-exchange-source .slot-index {
+    border-color: rgba(232, 184, 108, 0.7);
+    background: var(--warn-dim);
+    color: var(--warn);
+  }
+  .slot-grid.is-exchanging .slot:not(.is-exchange-source):hover {
+    border-color: rgba(232, 184, 108, 0.5);
+  }
+  .btn.is-active {
+    border-color: rgba(232, 184, 108, 0.55);
+    background: var(--warn-dim);
+    color: var(--warn);
+  }
 
   /* ---------- Character panel ---------- */
   .char-panel { min-width: 0; }
@@ -614,6 +631,12 @@
     color: var(--warn);
   }
   .btn.fix-all:not(:disabled):hover { background: rgba(232, 184, 108, 0.2); }
+  .btn.danger:not(:disabled) {
+    border-color: rgba(229, 123, 130, 0.55);
+    background: var(--bad-dim);
+    color: var(--bad);
+  }
+  .btn.danger:not(:disabled):hover { background: rgba(229, 123, 130, 0.2); }
 
   input.is-invalid-warn,
   select.is-invalid-warn,
@@ -866,11 +889,14 @@
             <button type="button" class="btn small" id="healBtn" title="Set current HP to the healthy maximum, restore SP to its base value, and clear conditions.">
               Full Heal &amp; Restore SP
             </button>
-            <button type="button" class="btn small" id="maxStatsBtn" title="Set every base and current attribute to 255 (the uint8 maximum).">
-              Max Stats
-            </button>
             <button type="button" class="btn small fix-all" id="fixAllBtn" disabled title="Apply every suggested fix for this character.">
               Fix All Issues (0)
+            </button>
+            <button type="button" class="btn small" id="exchangeBtn" disabled title="Swap this slot with another slot.">
+              Exchange
+            </button>
+            <button type="button" class="btn small danger" id="deleteBtn" disabled title="Clear this slot's record and mark it unused. This cannot be undone except by reloading the original file.">
+              Delete Character
             </button>
           </div>
         </div>
@@ -898,12 +924,13 @@
             <section class="card attributes-card">
               <h2 class="card-title">Attributes</h2>
               <div class="stats" id="attributeFields"></div>
+              <p class="card-note" id="raceTraitsNote"></p>
             </section>
 
             <section class="card resistances-card">
               <h2 class="card-title">Resistances</h2>
               <div class="stats" id="resistanceFields"></div>
-              <p class="card-note">Percentages, stored base then current at 0x58–0x67. Each race usually starts with some resistances (see roster.md); these are hints, not requirements.</p>
+              <p class="card-note">Percentages, stored base then current at 0x58–0x67. Racial resistances are hidden in the game UI but stored in these fields; fresh characters start with race-specific values.</p>
             </section>
           </div>
         </form>
@@ -965,6 +992,17 @@
     { value: 5, label: "Sorcerer" },
     { value: 6, label: "Robber" }
   ];
+
+  // Racial stat modifiers and stored resistances. Class eligibility is
+  // checked before these modifiers are applied, so they never affect which
+  // classes are offered during character creation.
+  const RACE_TRAITS = {
+    1: { label: "Human",    statMods: {}, resistances: {} },
+    2: { label: "Elf",      statMods: { intellect: 1, accuracy: 1, might: -1, endurance: -1 }, resistances: { fear: 70 } },
+    3: { label: "Dwarf",    statMods: { endurance: 1, luck: 1, intellect: -1, speed: -1 }, resistances: { poison: 25 } },
+    4: { label: "Gnome",    statMods: { luck: 2, speed: -1, accuracy: -1 }, resistances: { magic: 20 } },
+    5: { label: "Half-Orc", statMods: { might: 1, endurance: 1, intellect: -1, personality: -1, luck: -1 }, resistances: { sleep: 50 } }
+  };
 
   // 0x8EE + slot index
   const TOWN_OPTIONS = [
@@ -1093,11 +1131,14 @@
     B: { levels: { 2: 2000, 3: 4000, 4: 8000, 5: 16000, 6: 32000, 7: 64000, 8: 128000, 9: 256000 }, step: 200000 }
   };
 
-  // Attribute value (inclusive upper bound) -> SP per level. Verified original MM1.
+  // SP per level = 3 + attribute bonus. Attribute value (inclusive upper
+  // bound) -> SP per level. Confirmed in original MM1: Personality 12 -> 3,
+  // Personality 17 -> 6, Intellect 12 -> 3, Intellect 17 -> 6. The 30+ rows
+  // follow the MM1 Intelligence/Personality bonus chart (30-34 +8, 35-39 +9,
+  // 40+ +10), matching the ScummVM MM1 implementation.
   const SP_PER_LEVEL_TABLE = [
-    [13, 3], [15, 4], [17, 5], [19, 6], [22, 7], [26, 8], [30, 9], [45, 10],
-    [60, 11], [75, 12], [90, 13], [105, 14], [120, 15], [135, 16], [150, 17],
-    [175, 18], [200, 19], [225, 20], [250, 21], [255, 22]
+    [4, 0], [6, 1], [8, 2], [12, 3], [14, 4], [16, 5], [18, 6],
+    [20, 7], [23, 8], [26, 9], [29, 10], [34, 11], [39, 12], [255, 13]
   ];
 
   // Spell casters: which attribute drives SP and whether they cast from level 1.
@@ -1117,15 +1158,6 @@
     [CLASS_ID.CLERIC]:   ["personality"],
     [CLASS_ID.SORCERER]: ["intellect"],
     [CLASS_ID.ROBBER]:   []
-  };
-
-  // Racial minimum resistances (percent), keyed by race value.
-  const RACE_RESISTANCE_MINIMUMS = {
-    1: {},                                    // Human
-    2: { sleep: 50, fear: 50 },               // Elf
-    3: { poison: 25, magic: 25 },             // Dwarf
-    4: { magic: 50 },                         // Gnome
-    5: { sleep: 25, poison: 25, fear: 25 }    // Half-Orc
   };
 
   const COND_UNCONSCIOUS = 0x40;
@@ -1171,6 +1203,7 @@
     view: null,       // DataView over bytes.buffer
     fileName: "roster.dta",
     slot: 0,
+    exchangeSource: null, // slot awaiting an exchange target, or null
     nameInput: null,
     locationSelect: null,
     numberInputs: new Map(), // key -> <input>
@@ -1201,11 +1234,13 @@
     progressionFields: $("progressionFields"),
     vitalFields: $("vitalFields"),
     attributeFields: $("attributeFields"),
+    raceTraitsNote: $("raceTraitsNote"),
     resistanceFields: $("resistanceFields"),
     charForm: $("charForm"),
     healBtn: $("healBtn"),
-    maxStatsBtn: $("maxStatsBtn"),
     fixAllBtn: $("fixAllBtn"),
+    deleteBtn: $("deleteBtn"),
+    exchangeBtn: $("exchangeBtn"),
     downloadBtn: $("downloadBtn"),
     resetBtn: $("resetBtn"),
     loadAnotherBtn: $("loadAnotherBtn"),
@@ -1321,7 +1356,7 @@
   }
 
   function sanitizeName(value) {
-    return value.replace(/[^\x20-\x7E]/g, "").slice(0, 16);
+    return value.replace(/[^\x20-\x7E]/g, "").slice(0, 15);
   }
 
   function conditionInfo(value) {
@@ -1424,18 +1459,18 @@
   }
 
   function buildForm() {
-    /* Name (0x00–0x0F, 16 bytes, NUL-padded) */
+    /* Name (0x00–0x0F, 16 bytes, max 15 characters + NUL) */
     const nameWrap = createFieldShell("Name", "16 bytes · 0x00", "field_name");
     nameWrap.classList.add("field-wide");
 
     const nameInput = document.createElement("input");
     nameInput.type = "text";
     nameInput.id = "field_name";
-    nameInput.maxLength = 16;
+    nameInput.maxLength = 15;
     nameInput.spellcheck = false;
     nameInput.autocomplete = "off";
     nameInput.placeholder = "Character name";
-    nameInput.title = "Up to 16 printable ASCII characters; stored uppercase, NUL-padded";
+    nameInput.title = "Up to 15 printable ASCII characters; stored uppercase, NUL-terminated";
     nameInput.addEventListener("input", handleNameInput);
     nameInput.addEventListener("change", handleNameChange);
     nameWrap.appendChild(nameInput);
@@ -1724,6 +1759,42 @@
     select.value = stringValue;
   }
 
+  function formatRaceStatMods(statMods) {
+    const parts = [];
+    for (const stat of STATS) {
+      const mod = statMods[stat.id];
+      if (!mod) continue;
+      parts.push(`${stat.label} ${mod > 0 ? "+" : ""}${mod}`);
+    }
+    return parts.length ? parts.join(", ") : "none";
+  }
+
+  function formatRaceResistances(resistances) {
+    const parts = [];
+    for (const res of RESISTANCES) {
+      const value = resistances[res.resId];
+      if (!value) continue;
+      parts.push(`${res.label} ${value}%`);
+    }
+    return parts.length ? parts.join(", ") : "none";
+  }
+
+  function updateRaceTraits() {
+    if (!els.raceTraitsNote) return;
+
+    const traits = RACE_TRAITS[readField("race")];
+    if (!traits) {
+      els.raceTraitsNote.textContent =
+        "Unknown race; no racial attribute modifiers available.";
+      return;
+    }
+
+    els.raceTraitsNote.textContent =
+      `${traits.label} racial modifiers: ${formatRaceStatMods(traits.statMods)}. ` +
+      "Class eligibility is checked before these modifiers are applied. " +
+      `Starting racial resistances: ${formatRaceResistances(traits.resistances)}.`;
+  }
+
   function refreshForm() {
     if (!state.loaded) return;
 
@@ -1748,6 +1819,7 @@
       "Unknown location"
     );
 
+    updateRaceTraits();
     updateHeader();
     updateEmptyNotice();
     updateDirtyBadge();
@@ -1806,6 +1878,11 @@
     if (!state.loaded) return;
 
     const status = state.bytes[STATUS_OFFSET + state.slot];
+    const exchanging = state.exchangeSource !== null;
+    els.deleteBtn.disabled = status === 0;
+    els.exchangeBtn.disabled = status === 0 && !exchanging;
+    els.exchangeBtn.textContent = exchanging ? "Cancel Exchange" : "Exchange";
+    els.exchangeBtn.classList.toggle("is-active", exchanging);
     if (status === 0) {
       els.emptyNotice.hidden = false;
       els.emptyNotice.textContent =
@@ -1821,6 +1898,7 @@
     if (!state.loaded) return;
 
     els.slotGrid.replaceChildren();
+    els.slotGrid.classList.toggle("is-exchanging", state.exchangeSource !== null);
 
     for (let index = 0; index < SLOT_COUNT; index += 1) {
       const base = slotBase(index);
@@ -1831,6 +1909,7 @@
       button.className = "slot";
       if (index === state.slot) button.classList.add("is-selected");
       if (status === 0) button.classList.add("is-empty");
+      if (state.exchangeSource === index) button.classList.add("is-exchange-source");
       button.setAttribute("aria-pressed", index === state.slot ? "true" : "false");
 
       const indexNode = document.createElement("span");
@@ -1891,6 +1970,10 @@
 
   function selectSlot(index) {
     if (index < 0 || index >= SLOT_COUNT) return;
+    if (state.exchangeSource !== null) {
+      completeExchange(index);
+      return;
+    }
     state.slot = index;
     refreshAll();
   }
@@ -1953,6 +2036,7 @@
     state.fileName = file.name || "roster.dta";
     state.loaded = true;
     state.slot = findFirstOccupiedSlot();
+    state.exchangeSource = null;
 
     if (!state.nameInput) buildForm();
 
@@ -1989,6 +2073,7 @@
 
     state.bytes.set(state.original);
     state.view = new DataView(state.bytes.buffer);
+    state.exchangeSource = null;
     refreshAll();
     toast("Reverted every change to the originally loaded file.", "success");
   }
@@ -1999,7 +2084,6 @@
    * ------------------------------------------------------------------ */
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const statById = (id) => STATS.find((stat) => stat.id === id);
-  const resistanceById = (id) => RESISTANCES.find((res) => res.resId === id);
 
   function xpThreshold(classValue, level) {
     if (level < 2) return null;
@@ -2058,39 +2142,45 @@
     if (!state.loaded || state.bytes[STATUS_OFFSET + state.slot] === 0) return issues;
 
     const classValue = readField("class");
-    const raceValue = readField("race");
     const knownClass = CLASS_OPTIONS.some((option) => option.value === classValue);
     const className = optionLabel(CLASS_OPTIONS, classValue, "Unknown class");
-    const raceName = optionLabel(RACE_OPTIONS, raceValue, "Unknown race");
+    const raceTraits = RACE_TRAITS[readField("race")];
+    const raceStatMods = (raceTraits || {}).statMods || {};
     const levelBase = readField("levelBase");
     const levelCurrent = readField("levelCurrent");
 
-    /* 1. Class minimum attributes (racial modifiers ignored). */
+    /* 1. Class minimum attributes (checked before racial modifiers). */
     for (const statId of (knownClass ? CLASS_MINIMUMS[classValue] : [])) {
       const stat = statById(statId);
-      const low = [stat.baseKey, stat.currentKey].filter((key) => readField(key) < CLASS_MIN_VALUE);
-      if (low.length === 0) continue;
+      const modifier = raceStatMods[stat.id] || 0;
+      const preRaceBase = readField(stat.baseKey) - modifier;
+      if (preRaceBase >= CLASS_MIN_VALUE) continue;
+
+      const requiredStored = CLASS_MIN_VALUE + modifier;
       issues.push({
         anchor: `row:${stat.id}`,
-        fields: low,
+        fields: [stat.baseKey],
         severity: "warn",
-        message: `Requires ${stat.label} >= ${CLASS_MIN_VALUE} for ${className}`,
-        action: `raise to ${CLASS_MIN_VALUE}`,
-        fix: () => raisePair(stat, CLASS_MIN_VALUE)
+        message: `Requires ${stat.label} >= ${CLASS_MIN_VALUE} before racial modifiers for ${className}`,
+        action: `raise stored value to ${requiredStored}`,
+        fix: () => raisePair(stat, requiredStored)
       });
     }
 
-    /* 2. Typical racial resistances (a hint, not a requirement). */
-    const raceMinimums = RACE_RESISTANCE_MINIMUMS[raceValue] || {};
-    for (const [resId, min] of Object.entries(raceMinimums)) {
-      const res = resistanceById(resId);
+    /* 2. Starting racial resistances (stored at creation, hidden in game UI). */
+    const raceResistances = (raceTraits || {}).resistances || {};
+    for (const res of RESISTANCES) {
+      const min = raceResistances[res.resId];
+      if (!min) continue;
+
       const low = [res.baseKey, res.currentKey].filter((key) => readField(key) < min);
       if (low.length === 0) continue;
+
       issues.push({
         anchor: `row:${res.id}`,
         fields: low,
         severity: "warn",
-        message: `${raceName} usually has at least ${min}% ${res.label} resistance`,
+        message: `${raceTraits.label} starts with ${res.label} ${min}% resistance`,
         action: `raise to ${min}%`,
         fix: () => raisePair(res, min)
       });
@@ -2406,17 +2496,99 @@
     toast(`Restored HP and SP, and cleared conditions for ${name}.`, "success");
   }
 
-  function maxStats() {
+  function deleteCharacter() {
     if (!state.loaded) return;
 
-    for (const stat of STATS) {
-      writeField(stat.baseKey, 255);
-      writeField(stat.currentKey, 255);
+    state.exchangeSource = null;
+    const slotNumber = String(state.slot + 1).padStart(2, "0");
+    if (state.bytes[STATUS_OFFSET + state.slot] === 0) {
+      toast(`Slot ${slotNumber} is already empty.`, "info");
+      return;
     }
-    refreshAll();
 
+    const name = readName() || `slot ${slotNumber}`;
+    const confirmed = window.confirm(
+      `Delete ${name} from slot ${slotNumber}?\n\n` +
+      "The character record will be cleared and the slot marked unused. " +
+      "This cannot be undone except by reloading the original file."
+    );
+    if (!confirmed) return;
+
+    // Match the game's empty-slot layout: all zeroes except the slot index
+    // byte at 0x7E, and status 0 in the 0x8EE table.
+    const base = slotBase();
+    state.bytes.fill(0, base, base + RECORD_SIZE);
+    state.bytes[base + 0x7E] = state.slot;
+    state.bytes[STATUS_OFFSET + state.slot] = 0;
+
+    refreshAll();
+    toast(`Deleted ${name} from slot ${slotNumber}.`, "success");
+  }
+
+  function swapSlots(a, b) {
+    const baseA = slotBase(a);
+    const baseB = slotBase(b);
+
+    const recordA = state.bytes.slice(baseA, baseA + RECORD_SIZE);
+    const recordB = state.bytes.slice(baseB, baseB + RECORD_SIZE);
+    state.bytes.set(recordB, baseA);
+    state.bytes.set(recordA, baseB);
+
+    const statusA = state.bytes[STATUS_OFFSET + a];
+    const statusB = state.bytes[STATUS_OFFSET + b];
+    state.bytes[STATUS_OFFSET + a] = statusB;
+    state.bytes[STATUS_OFFSET + b] = statusA;
+
+    // The original format stores the zero-based slot index at 0x7E, so it must
+    // follow the record. Extended/ScummVM saves reuse 0x7E as the portrait,
+    // which already moves with the character record.
+    if (state.bytes.length === BASE_SIZE) {
+      state.bytes[baseA + 0x7E] = a;
+      state.bytes[baseB + 0x7E] = b;
+    }
+  }
+
+  function startExchange() {
+    if (!state.loaded) return;
+
+    if (state.exchangeSource !== null) {
+      cancelExchange();
+      return;
+    }
+
+    state.exchangeSource = state.slot;
+    refreshAll();
     const name = readName() || `slot ${state.slot + 1}`;
-    toast(`Set all seven attributes to 255 for ${name}.`, "success");
+    toast(`Exchange ${name}: choose another slot, or click Cancel Exchange.`, "info");
+  }
+
+  function cancelExchange() {
+    if (!state.loaded) return;
+    state.exchangeSource = null;
+    refreshAll();
+    toast("Exchange cancelled.", "info");
+  }
+
+  function completeExchange(target) {
+    const source = state.exchangeSource;
+    if (source === null) return;
+
+    state.exchangeSource = null;
+    if (source === target) {
+      refreshAll();
+      toast("Exchange cancelled.", "info");
+      return;
+    }
+
+    const sourceName = readName(source);
+    const targetName = readName(target);
+    const sourceLabel = sourceName ? `${sourceName} (slot ${source + 1})` : `slot ${source + 1}`;
+    const targetLabel = targetName ? `${targetName} (slot ${target + 1})` : `slot ${target + 1}`;
+
+    swapSlots(source, target);
+    state.slot = target;
+    refreshAll();
+    toast(`Exchanged ${sourceLabel} with ${targetLabel}.`, "success");
   }
 
   /* ------------------------------------------------------------------ *
@@ -2440,8 +2612,9 @@
   els.downloadBtn.addEventListener("click", downloadFile);
   els.resetBtn.addEventListener("click", resetFile);
   els.healBtn.addEventListener("click", fullHeal);
-  els.maxStatsBtn.addEventListener("click", maxStats);
   els.fixAllBtn.addEventListener("click", fixAllIssues);
+  els.deleteBtn.addEventListener("click", deleteCharacter);
+  els.exchangeBtn.addEventListener("click", startExchange);
   els.charForm.addEventListener("submit", (event) => event.preventDefault());
 
   let dragDepth = 0;

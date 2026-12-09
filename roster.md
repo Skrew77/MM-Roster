@@ -38,7 +38,7 @@ then current/temporary, unless noted otherwise.
 
 | Offset | Size | Field | Notes |
 | --- | --- | --- | --- |
-| `0x00` | 16 | Name | NUL-padded; original uses uppercase |
+| `0x00` | 16 | Name | Max 15 characters + NUL terminator; original uses uppercase |
 | `0x10` | 1 | Sex | 1 male, 2 female |
 | `0x11` | 1 | Alignment (initial) | 1 good, 2 neutral, 3 evil |
 | `0x12` | 1 | Alignment (current) | |
@@ -159,6 +159,23 @@ Character can be for example: POISONED | DISEASED | ASLEEP but never: DEAD | POI
 - The original notes call `0x66-0x67` "sleep" and `0x6C` "thievery"; these
   correspond to ScummVM's `_psychic` resistance and `_trapCtr` skill.
 
+## Roster Editing Operations
+
+Two operations change slot layout in the editor:
+
+- **Delete Character** clears the 127-byte record and sets the slot status at
+  `0x8EE + slot` to `0`, then restores the slot index at `0x7E`. The record
+  layout then matches the game's own empty slots (all zero except `0x7E`).
+  The slot is *not* removed; later characters keep their physical slots.
+- **Exchange** swaps two complete records, including their slot-status bytes.
+  In a plain `0x900`-byte file the slot index at `0x7E` is rewritten to the
+  new position. In extended/ScummVM saves `0x7E` is the portrait byte, which
+  moves with the record and is left untouched.
+
+The game's A-R letters are not stored in the save. They are assigned to
+occupied slots in order, skipping unused slots, so deleting or exchanging
+characters changes the letters without changing the underlying slots.
+
 ## Game Mechanics & Validation Rules
 
 These rules describe a consistent, **healthy** character. The web app
@@ -208,6 +225,11 @@ hold `Target Level >= 2`. Level 1 has no XP requirement.
 Examples: Group A Level 10 = `342,000`, Level 11 = `492,000`;
 Group B Level 10 = `456,000`, Level 11 = `656,000`.
 
+The level-2 thresholds are confirmed for all six classes from the game's
+"XP required for next level" display: `1,500` for Knight, Robber and Cleric,
+and `2,000` for Paladin, Archer and Sorcerer. The higher-level rows and the
+level 9+ formula remain from the reverse-engineering notes.
+
 #### XP for level helper
 
 The Experience field in the app has an **XP for level** control. It lets a
@@ -245,34 +267,53 @@ Level 5 until trained in game.
 | Archer | `max(0, Level - 6) * SP_Per_Level` | Intellect |
 | Knight, Robber | `0` | — |
 
-Attribute to `SP_Per_Level`:
+`SP_Per_Level = 3 + Attribute_Bonus`, where the bonus is the standard MM1
+attribute bonus:
 
-| Attribute | SP_Per_Level |
-| --- | ---: |
-| 0–13 | 3 |
-| 14–15 | 4 |
-| 16–17 | 5 |
-| 18–19 | 6 |
-| 20–22 | 7 |
-| 23–26 | 8 |
-| 27–30 | 9 |
-| 31–45 | 10 |
-| 46–60 | 11 |
-| 61–75 | 12 |
-| 76–90 | 13 |
-| 91–105 | 14 |
-| 106–120 | 15 |
-| 121–135 | 16 |
-| 136–150 | 17 |
-| 151–175 | 18 |
-| 176–200 | 19 |
-| 201–225 | 20 |
-| 226–250 | 21 |
-| 251–255 | 22 |
+| Attribute | Bonus | SP_Per_Level |
+| --- | ---: | ---: |
+| 1–4 | -3 | 0 |
+| 5–6 | -2 | 1 |
+| 7–8 | -1 | 2 |
+| 9–12 | 0 | 3 |
+| 13–14 | +1 | 4 |
+| 15–16 | +2 | 5 |
+| 17–18 | +3 | 6 |
+| 19–20 | +4 | 7 |
+| 21–23 | +5 | 8 |
+| 24–26 | +6 | 9 |
+| 27–29 | +7 | 10 |
+| 30–34 | +8 | 11 |
+| 35–39 | +9 | 12 |
+| 40+ | +10 | 13 |
+
+Confirmed in the original game at level 1: Personality 12 gives 3 SP,
+Personality 17 gives 6 SP, Intellect 12 gives 3 SP and Intellect 17 gives
+6 SP. These values also match every caster in the sample save.
+
+The high end was confirmed at level 1 as well: Personality `29 → 10`,
+`30 → 11`, `34 → 11`, `35 → 12`, `39 → 12`, `40 → 13`, and the low end
+`4 → 0`, `9 → 3`. The whole `SP_Per_Level` table is therefore verified.
+
+The `max(0, Level - 6)` start for Paladin and Archer is confirmed in the
+original game. A Personality-15 Paladin showed 0 SP through level 6, then
+`5, 10, 15, ...` SP at levels `7, 8, 9, ...`, i.e. `(Level - 6) * SP_Per_Level`
+for every level from 7 on, including even levels.
+
+Two related observations from that test:
+
+- **SP is recalculated on rest, not at training.** Training raises the level
+  and HP, but max SP only updates after the party sleeps.
+- **HP gains are random**, so HP totals are not a reliable level formula.
+
+Paladin/Archer spell level is `1` at level 7, `2` at 9, `3` at 11 and `4` at
+13, capped at 4, matching the table above.
 
 ### Minimum Class Attribute Requirements
 
-These are the stored attribute values. Racial stat modifiers are ignored.
+These are the pre-race attribute values used for class eligibility. Race is
+chosen after class, so racial stat modifiers do not affect whether a class is
+offered; the stored values after creation include them.
 
 | Class | Requirements |
 | --- | --- |
@@ -283,20 +324,38 @@ These are the stored attribute values. Racial stat modifiers are ignored.
 | Sorcerer | `Intellect >= 12` |
 | Robber | None |
 
-### Typical Racial Resistances
+### Racial Stat Modifiers
 
-Resistance values are percentages, stored at `0x58`-`0x67` (see the
-character record table above). These are the values a race usually has.
-They are **not requirements**; the app shows them as hints, such as
-"Dwarf usually has at least 25% Poison resistance".
+Race is chosen after class. Class eligibility is checked against the
+pre-race statistics, so these modifiers do not affect which classes are
+offered. The stored attribute values after creation include them.
 
-| Race | Usually at least |
+| Race | Modifiers |
 | --- | --- |
-| Human | All `0` |
-| Elf | `Sleep 50%`, `Fear 50%` |
-| Dwarf | `Poison 25%`, `Magic 25%` |
-| Gnome | `Magic 50%` |
-| Half-Orc | `Sleep 25%`, `Poison 25%`, `Fear 25%` |
+| Human | None |
+| Elf | `Intellect +1`, `Accuracy +1`, `Might -1`, `Endurance -1` |
+| Dwarf | `Endurance +1`, `Luck +1`, `Intellect -1`, `Speed -1` |
+| Gnome | `Luck +2`, `Speed -1`, `Accuracy -1` |
+| Half-Orc | `Might +1`, `Endurance +1`, `Intellect -1`, `Personality -1`, `Luck -1` |
+
+### Racial Resistances
+
+The manual calls racial resistances "hidden strengths" because the game does
+not show them in the character profile. They are nevertheless stored in the
+character record at `0x58`-`0x67`. Fresh characters start with these base
+and current values:
+
+| Race | Stored resistances |
+| --- | --- |
+| Human | `Fear 70%`, `Sleep 25%` |
+| Elf | `Fear 70%` |
+| Dwarf | `Poison 25%` |
+| Gnome | `Magic 20%` |
+| Half-Orc | `Sleep 50%` |
+
+All other resistance bytes are `0`. These are starting values, not hard
+requirements; the app flags stored values below them as hints, and equipment
+and spells can change them.
 
 ### HP, SP and Condition Consistency
 
@@ -305,6 +364,11 @@ state with bit `0x80` set: `Stoned` (`0xA0`), `Dead` (`0xC0`) or
 `Eradicated` (`0xFF`). Other flags (`Poisoned`, `Diseased`, `Asleep`, ...)
 do not affect these rules and are never changed by the app.
 
+Confirmed against saves: `Unconscious` and `Dead` characters have
+`Current HP == 0`; an unconscious character that takes further damage
+becomes `Dead` with 0 HP. `Stoned` and `Eradicated` have not been verified
+yet, so the app currently treats them like the other fixed states.
+
 One rule applies to every condition: **incapacitated if and only if
 `Current HP == 0`**. The condition is the player's choice, so fixes adjust
 HP and leave the condition as it is.
@@ -312,7 +376,8 @@ HP and leave the condition as it is.
 These rules flag contradictions (red hints):
 
 - An incapacitated character with `Current HP > 0`, e.g. `Dead` with 20 HP.
-  The fix sets HP to `0`.
+  The fix sets HP to `0`. Dead characters with nonzero HP in old saves are
+  likely leftovers from editing tests, not valid game states.
 - `Current HP == 0` without an incapacitating condition, e.g. `Good` or
   `Poisoned` with 0 HP. The fix restores HP to Max HP. If Max HP is `0`, the
   fix sets `Unconscious` (`| 0x40`) instead, since there is no HP to restore.
