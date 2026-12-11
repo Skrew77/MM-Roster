@@ -38,6 +38,19 @@ ScummVM stores saves separately from the game data directory (look for files lik
 
 *(Tip: You can verify your exact save directory in ScummVM under **Global Options → Paths → Save Path**).*
 
+## 🙏 Credits
+
+- **Item database reverse engineering:** [filasfilas](https://github.com/filasfilas) — [`mm-exe-item-list.txt`](https://github.com/filasfilas/F-MM1/blob/main/Docs/reverse%20engineering%20info/mm-exe-item-list.txt), part of [F-MM1](https://github.com/filasfilas/F-MM1), licensed under GPL-3.0.
+- The parser and generated item reference live in [`parse_items.py`](parse_items.py), [`items.md`](items.md), and [`CREDITS.md`](CREDITS.md).
+
+## 📄 License
+
+MM-Roster is released under the [GNU General Public License v3.0](LICENSE).
+
+Might and Magic is a trademark of its respective owners. This project is not
+affiliated with or endorsed by the trademark holders, and the GPL covers this
+repository's code and documentation—not the original game data or assets.
+
 ## ⚠️ Disclaimer
 
 Always back up your original `ROSTER.DTA` or ScummVM save file before overwriting it. May the Gods of Game Restoration smile upon your party!
