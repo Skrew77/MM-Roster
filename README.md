@@ -14,6 +14,7 @@ A lightweight, client-side savegame and roster editor for **Might and Magic: Boo
   - **Vitals & Magic:** Current/Max HP, Current/Max Spell Points (SP), Spell Caster Level, and Status Conditions.
   - **Attributes & Resistances:** Base and temporary stats (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck) and elemental/status resistances.
 - **Delete & Exchange Characters:** Clear a slot and mark it unused (matching the original game's empty-slot layout), or swap two slots to rearrange the party. Both keep physical slot positions stable.
+- **Equipment & Backpack Editing:** View all six equipped and six backpack slots, give any item from the game's database, equip/unequip items, recharge charged items, and discard items. Cursed items are highlighted, and class/alignment conflicts, duplicate weapons, armor or shields, and two-handed weapon + shield combinations are flagged with one-click Unequip fixes.
 - **Non-Destructive Rules Validation:** Highlights rule inconsistencies (such as XP thresholds per class, expected Max SP, Spell Level, class attribute minimums, racial resistances, and HP vs. Condition states) with inline hints and one-click **Fix** buttons—without overwriting your edits unless you choose to.
 
 ## 🚀 Usage

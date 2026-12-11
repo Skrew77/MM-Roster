@@ -11,6 +11,9 @@
 <meta property="og:title" content="Might & Magic I Roster Editor">
 <meta property="og:description" content="Edit your Might and Magic I roster.dta save in the browser.">
 <title>Temple of Game Restoration — Might &amp; Magic I savefile editor (roster.dta)</title>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
     --bg: #0b0d12;
@@ -700,6 +703,129 @@
   }
   .btn-fix:hover { background: rgba(255, 255, 255, 0.07); }
 
+  /* ---------- Inventory ---------- */
+  .inventory-card { grid-column: auto; }
+  .inventory-card .card-note { margin-top: 15px; }
+  .inv-block + .inv-block { margin-top: 14px; }
+  .inv-block-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 2px 6px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .inv-block-head h3 {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  .inv-block-head span { color: var(--dim); font-size: 10px; }
+  .inv-list { display: flex; flex-direction: column; }
+  .inv-row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 3px 10px;
+    padding: 7px 3px;
+    border-bottom: 1px solid var(--border-soft);
+    border-left: 3px solid transparent;
+    transition: background 0.13s, border-color 0.13s;
+  }
+  .inv-row:last-child { border-bottom: none; }
+  .inv-row.is-cursed {
+    border-left-color: #b98cff;
+    background: linear-gradient(90deg, rgba(155, 109, 255, 0.13), transparent 62%);
+  }
+  .inv-row.is-cursed .inv-name { color: #d3b6ff; }
+  .inv-row.is-invalid-bad { background: var(--bad-dim); border-left-color: var(--bad); }
+  .inv-row.is-invalid-warn { background: var(--warn-dim); border-left-color: var(--warn); }
+  .inv-row.is-empty .inv-name { color: var(--dim); font-weight: 500; font-style: italic; }
+  .inv-slot {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-raised);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .inv-main { min-width: 0; }
+  .inv-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 650;
+  }
+  .inv-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    margin-top: 1px;
+    color: var(--dim);
+    font-size: 10px;
+  }
+  .inv-tag {
+    padding: 0 4px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    line-height: 1.35;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .inv-tag.cursed { color: #c9a2ff; }
+  .inv-tag.no-equip { color: #788396; }
+  .inv-name[role="button"] { cursor: pointer; }
+  .inv-name[role="button"]:hover {
+    color: var(--gold-strong);
+    text-decoration: underline;
+  }
+  .inv-charges {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .inv-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .inv-actions .btn { padding: 5px 8px; font-size: 10.5px; }
+  .inv-row .field-issues { grid-column: 1 / -1; }
+  .inv-give {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+  }
+  .inv-give-title {
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .inv-give-controls { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; }
+  .inv-give-controls select { flex: 1 1 300px; }
+  .inv-give-controls .btn { flex: none; }
+  .inv-detail {
+    margin-top: 8px;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .inv-detail strong { color: var(--muted); font-weight: 600; }
+  .inv-detail .cursed { color: #c9a2ff; font-weight: 600; }
+
   .save-note {
     margin-top: 18px;
     padding: 13px 15px;
@@ -797,6 +923,9 @@
     .fields { grid-template-columns: 1fr; }
     .field-span-2 { grid-column: auto; }
     .stat-head, .stat-row { grid-template-columns: minmax(100px, 1fr) 78px 78px; gap: 8px; }
+    .inv-row { grid-template-columns: 30px minmax(0, 1fr); }
+    .inv-charges { grid-column: 2; }
+    .inv-actions { grid-column: 2; justify-content: flex-start; }
     .card { padding: 15px; }
     .char-header { padding: 17px; }
     .filebar { padding: 12px 14px; }
@@ -813,7 +942,7 @@
     <div class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2.5 20 6v5.5c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5V6l8-3.5Z"/>
-        <path d="M12 6.5v11M8.4 10.5h7.2"/>
+        <path d="M12 7.5v7M8.5 11h7"/>
       </svg>
     </div>
     <div class="brand-text">
@@ -927,6 +1056,12 @@
               <p class="card-note">HP has three fields: current, healthy maximum, and effective maximum (reduced while poisoned). SP base is the maximum spell points. Condition values with the 0x80 bit set are fixed states; lower values are combinable flags.</p>
             </section>
 
+            <section class="card inventory-card">
+              <h2 class="card-title">Equipment &amp; Backpack</h2>
+              <div class="inventory" id="inventoryFields"></div>
+              <p class="card-note">Six equipped slots and six backpack slots, stored at 0x40–0x45 and 0x46–0x4B with their charges at 0x4C–0x51 and 0x52–0x57. Equipping a second hand-to-hand weapon or a second missile weapon is blocked; class, alignment and two-handed + shield conflicts are allowed but flagged as errors.</p>
+            </section>
+
             <section class="card attributes-card">
               <h2 class="card-title">Attributes</h2>
               <div class="stats" id="attributeFields"></div>
@@ -942,7 +1077,7 @@
         </form>
 
         <div class="save-note">
-          <strong>Byte-safe editing.</strong> Only the fields you edit are written. Every other byte — including record padding, equipment, quest flags, and any ScummVM chunks after the 18 slot-status bytes — is preserved exactly as loaded. Downloads use the original filename.
+          <strong>Byte-safe editing.</strong> Only the fields and inventory slots you edit are written. Every other byte — including record padding, quest flags, and any ScummVM chunks after the 18 slot-status bytes — is preserved exactly as loaded. Downloads use the original filename.
         </div>
       </section>
     </div>
@@ -966,6 +1101,317 @@
 
   const TYPE_MAX   = { u8: 0xFF, u16: 0xFFFF, u24: 0xFFFFFF, u32: 0xFFFFFFFF };
   const TYPE_LABEL = { u8: "uint8", u16: "uint16 LE", u24: "24-bit LE", u32: "uint32 LE" };
+
+  const INV_COUNT           = 6;
+  const EQUIPPED_IDS_OFF    = 0x40;
+  const BACKPACK_IDS_OFF    = 0x46;
+  const EQUIPPED_CHARGES_OFF = 0x4C;
+  const BACKPACK_CHARGES_OFF = 0x52;
+
+  // Item database, generated from items.md (mm.exe @ 0x19B2A).
+  // [id, name, group, classes, alignment, equip, use, maxCharges, price, damage/AC]
+  // group: 1 one-handed, 2 ranged, 3 two-handed, 4 armor, 5 shield, 6 misc
+  // alignment: 0 any, 1 good, 2 neutral, 3 evil; classes: allowed class letters
+  const ITEM_DATA = [
+    null,
+    [1,"CLUB",1,"KPACSR",0,"—","—",0,1,"3/0"],
+    [2,"DAGGER",1,"KPASR",0,"—","—",0,5,"4/0"],
+    [3,"HAND AXE",1,"KPAR",0,"—","—",0,10,"5/0"],
+    [4,"SPEAR",1,"KPA",0,"—","—",0,15,"6/0"],
+    [5,"SHORT SWORD",1,"KPAR",0,"—","—",0,20,"6/0"],
+    [6,"MACE",1,"KPACR",0,"—","—",0,40,"6/0"],
+    [7,"FLAIL",1,"KPACR",0,"—","—",0,40,"7/0"],
+    [8,"SCIMITAR",1,"KPAR",0,"—","—",0,40,"7/0"],
+    [9,"BROAD SWORD",1,"KPAR",0,"—","—",0,50,"7/0"],
+    [10,"BATTLE AXE",1,"KPAR",0,"—","—",0,60,"0/0"],
+    [11,"LONG SWORD",1,"KPAR",0,"—","—",0,60,"8/0"],
+    [12,"CLUB +1",1,"KPACSR",0,"—","—",0,30,"3/1"],
+    [13,"CLUB +2",1,"KPACSR",0,"—","—",0,100,"3/2"],
+    [14,"DAGGER +1",1,"KPASR",0,"—","—",0,50,"4/1"],
+    [15,"HAND AXE +1",1,"KPAR",3,"LCK +1","—",0,75,"5/1"],
+    [16,"SPEAR +1",1,"KPA",1,"LCK +1","—",0,100,"6/1"],
+    [17,"SHORT SWORD +1",1,"KPAR",0,"—","—",0,100,"6/1"],
+    [18,"MACE +1",1,"KPACR",0,"—","—",0,125,"6/1"],
+    [19,"FLAIL +1",1,"KPACR",0,"—","—",0,200,"7/1"],
+    [20,"SCIMITAR +1",1,"KPAR",1,"LCK +2","—",0,250,"7/1"],
+    [21,"BROAD SWORD +1",1,"KPAR",3,"LCK +2","—",0,300,"7/1"],
+    [22,"BATTLE AXE +1",1,"KPAR",0,"—","—",0,300,"8/1"],
+    [23,"LONG SWORD +1",1,"KPAR",0,"—","—",0,300,"8/1"],
+    [24,"FLAMING CLUB",1,"KPACSR",0,"Fire +20%","S1/4 Flame Arrow",30,500,"3/3"],
+    [25,"CLUB OF NOISE",1,"KPACSR",0,"Cursed","—",0,100,"3/0"],
+    [26,"DAGGER +2",1,"KPASR",0,"—","S1/6 Light",25,200,"4/2"],
+    [27,"HAND AXE +2",1,"KPAR",1,"LCK +2","—",0,225,"5/2"],
+    [28,"SPEAR +2",1,"KPA",3,"LCK +2","—",0,250,"6/2"],
+    [29,"SHORT SWORD +2",1,"KPAR",0,"—","S1/2 Detect Magic",15,300,"6/2"],
+    [30,"MACE +2",1,"KPACR",0,"PER +1","C1/8 Turn Undead",10,325,"6/2"],
+    [31,"FLAIL +2",1,"KPACR",0,"PER +1","C1/4 First Aid",15,350,"7/2"],
+    [32,"SCIMITAR +2",1,"KPAR",3,"MGT +1","—",0,400,"7/2"],
+    [33,"BROAD SWORD +2",1,"KPAR",1,"MGT +1","—",0,400,"7/2"],
+    [34,"BATTLE AXE +2",1,"KPAR",0,"Fire +20%","MGT(t) +2",10,500,"8/2"],
+    [35,"LONG SWORD +2",1,"KPAR",0,"Acid +20%","MGT(t) +2",10,550,"8/2"],
+    [36,"ROYAL DAGGER",1,"KPASR",2,"—","—",0,2500,"4/0"],
+    [37,"DAGGER OF MIND",1,"S",0,"INT +3","S4/7 Shield",20,750,"4/3"],
+    [38,"DIAMOND DAGGER",1,"S",0,"MGT +4","—",0,800,"10/4"],
+    [39,"ELECTRIC SPEAR",1,"KPA",0,"Elec +40%","S2/1 Electric Arrow",16,1200,"6/3"],
+    [40,"HOLY MACE",1,"C",1,"PER +3","C6/2 Raise Dead",5,2000,"6/4"],
+    [41,"UN-HOLY MACE",1,"C",3,"PER +3","C6/1 Moon Ray",5,2000,"6/4"],
+    [42,"DARK FLAIL",1,"KPAC",3,"Cursed","C5/2 Dispel Magic",10,600,"3/0"],
+    [43,"FLAIL OF FEAR",1,"C",0,"Hold/Fear +40%","S2/8 Scare",8,1600,"7/3"],
+    [44,"LUCKY SCIMITAR",1,"KPAR",0,"LCK +5","—",0,2200,"7/4"],
+    [45,"MACE OF UNDEAD",1,"KPAC",1,"Cursed","Age +10",5,500,"6/0"],
+    [46,"COLD AXE",1,"KP",0,"Cold +40%","S4/2 Cold Beam",10,2500,"8/3"],
+    [47,"ELECTRIC SWORD",1,"KPA",0,"Elec +40%","S3/4 Lightning",10,2200,"8/3"],
+    [48,"FLAMING SWORD",1,"KPA",0,"Fire +50%","S3/1 Fireball",10,2200,"8/3"],
+    [49,"SWORD OF MIGHT",1,"K",0,"MGT +6","MGT(t) +5",30,8000,"8/5"],
+    [50,"SWORD OF SPEED",1,"KPA",0,"SPD +6","SPD(t) +5",20,7000,"8/5"],
+    [51,"SHARP SWORD",1,"KP",3,"Magic +21%","S5/3 Finger of Death",5,6500,"10/4"],
+    [52,"ACCURATE SWORD",1,"KPA",1,"ACC +6","ACC(t) +5",10,6500,"8/6"],
+    [53,"SWORD OF MAGIC",1,"KPAR",0,"Magic +30%","S6/4 Prot.Magic",15,10000,"8/5"],
+    [54,"IMMORTAL SWORD",1,"KPAR",1,"LCK +5","C6/3 Rejuvenate",25,7000,"8/4"],
+    [55,"AXE PROTECTOR",1,"KPA",0,"Magic +25%","S7/4 Power Shield",15,8000,"8/5"],
+    [56,"AXE DESTROYER",1,"KP",3,"MGT +4","S6/2 Disintegration",6,8000,"8/5"],
+    [57,"X!XX!X'S SWORD",1,"KPAR",2,"LCK +15","LCK(t) +5",10,6000,"8/4"],
+    [58,"ADAMANTINE AXE",1,"KPA",0,"LCK +8","C5/5 Restore Energy",5,12000,"8/5"],
+    [59,"ULTIMATE SWORD",1,"KPAR",0,"MGT +10","SPD(t) +5",20,15000,"20/6"],
+    [60,"ELEMENT SWORD",1,"KPAR",0,"Magic +25%","C7/3 Prot.Elements",10,12000,"8/5"],
+    [61,"SLING",2,"KPAR",0,"—","—",0,10,"4/0"],
+    [62,"CROSSBOW",2,"KPAR",0,"—","—",0,50,"6/0"],
+    [63,"SHORT BOW",2,"KPA",0,"—","—",0,75,"8/0"],
+    [64,"LONG BOW",2,"KPA",0,"—","—",0,100,"10/0"],
+    [65,"GREAT BOW",2,"KPA",0,"—","—",0,250,"12/0"],
+    [66,"SLING +1",2,"KPAR",0,"—","—",0,50,"4/1"],
+    [67,"CROSSBOW +1",2,"KPAR",0,"—","—",0,250,"6/1"],
+    [68,"SHORT BOW +1",2,"KPA",0,"—","—",0,375,"8/1"],
+    [69,"LONG BOW +1",2,"KPA",0,"—","—",0,500,"10/1"],
+    [70,"GREAT BOW +1",2,"KPA",0,"—","—",0,1250,"12/1"],
+    [71,"MAGIC SLING",2,"KPAR",0,"Magic +10%","Magic(t) +20",10,800,"4/3"],
+    [72,"CROSSBOW +2",2,"AR",0,"ACC +2","—",0,1000,"6/2"],
+    [73,"SHORT BOW +2",2,"KPA",3,"Sleep +10%","—",0,1000,"8/2"],
+    [74,"LONG BOW +2",2,"KPA",1,"Sleep +10%","—",0,1200,"10/2"],
+    [75,"GREAT BOW +2",2,"KPA",0,"Hold/Fear +30%","—",0,2000,"12/2"],
+    [76,"CROSSBOW LUCK",2,"AR",0,"LCK +3","C1/2 Bless",20,2000,"6/3"],
+    [77,"CROSSBOW SPEED",2,"KPAR",0,"SPD +4","C1/3 Blind",10,2000,"6/3"],
+    [78,"LIGHTNING BOW",2,"KPA",1,"Elec +20%","S3/1 Fireball",10,3000,"10/3"],
+    [79,"FLAMING BOW",2,"KPA",3,"Fire +20%","S3/4 Lightning",10,3000,"10/3"],
+    [80,"GIANT'S BOW",2,"KPA",0,"—","—",0,2000,"20/3"],
+    [81,"THE MAGIC BOW",2,"KPA",1,"Magic +20%","S5/5 Teleport",5,6000,"16/4"],
+    [82,"BOW OF POWER",2,"KPA",3,"Hold/Fear +40%","Level(t) +4",15,6000,"16/4"],
+    [83,"ROBBER'S X-BOW",2,"R",0,"SPD +4","S2/7 Quickness",10,8000,"10/5"],
+    [84,"ARCHER'S BOW",2,"A",0,"ACC +5","S6/2 Disintegration",10,12000,"20/5"],
+    [85,"OBSIDIAN BOW",2,"KPACSR",0,"Cursed","S5/2 Dispel Magic",3,2000,"3/0"],
+    [86,"STAFF",3,"KPACS",0,"—","—",0,30,"8/0"],
+    [87,"GLAIVE",3,"KPA",0,"—","—",0,80,"10/0"],
+    [88,"BARDICHE",3,"KPA",0,"—","—",0,80,"10/0"],
+    [89,"HALBERD",3,"KPA",0,"—","—",0,100,"12/0"],
+    [90,"GREAT HAMMER",3,"KPAC",0,"—","—",0,150,"12/0"],
+    [91,"GREAT AXE",3,"KPA",0,"—","—",0,150,"12/0"],
+    [92,"FLAMBERGE",3,"KPA",0,"—","—",0,250,"14/0"],
+    [93,"STAFF +1",3,"KPACS",0,"INT +1","—",0,200,"8/1"],
+    [94,"GLAIVE +1",3,"KPA",3,"SPD +1","—",0,350,"10/1"],
+    [95,"BARDICHE +1",3,"KPA",1,"SPD +1","—",0,350,"10/1"],
+    [96,"HALBERD +1",3,"KPA",0,"—","—",0,500,"12/1"],
+    [97,"GREAT HAMMER+1",3,"KPAC",0,"PER +1","—",0,550,"12/1"],
+    [98,"GREAT AXE +1",3,"KPA",0,"—","—",0,500,"12/1"],
+    [99,"FLAMBERGE +1",3,"KPA",0,"—","—",0,600,"14/1"],
+    [100,"STAFF +2",3,"KPACS",0,"LCK +2","S1/8 Sleep",10,600,"8/2"],
+    [101,"GLAIVE +2",3,"KPA",3,"SPD +2","—",0,900,"10/2"],
+    [102,"BARDICHE +2",3,"KPA",1,"SPD +2","—",0,900,"10/2"],
+    [103,"HALBERD +2",3,"KPA",0,"SPD +3","C1/4 First Aid",20,1200,"12/2"],
+    [104,"GREAT HAMMER+2",3,"KPAC",0,"PER +2","C1/2 Bless",20,1200,"12/2"],
+    [105,"GREAT AXE +2",3,"KPA",0,"MGT +2","MGT(t) +2",10,1200,"12/2"],
+    [106,"FLAMBERGE +2",3,"KPA",0,"MGT +2","MGT(t) +2",10,2000,"14/2"],
+    [107,"STAFF OF LIGHT",3,"KPACS",0,"Sleep +40%","C3/4 Last Light",20,1500,"8/3"],
+    [108,"COLD GLAIVE",3,"KPA",3,"Cold +40%","C3/6 Produce Frost",20,2500,"10/3"],
+    [109,"CURING STAFF",3,"CS",1,"Poison +30%","C1/6 Power Cure",12,2500,"8/3"],
+    [110,"MINOTAUR'S AXE",3,"KPA",0,"Cursed","—",0,2000,"3/0"],
+    [111,"THUNDER HAMMER",3,"C",0,"Elec +40%","C4/6 Summon Lightning",15,3500,"12/4"],
+    [112,"GREAT AXE +3",3,"KPA",0,"MGT +4","SPD(t) +3",10,3500,"12/3"],
+    [113,"FLAMBERGE +3",3,"KPA",0,"MGT +4","SPD(t) +3",10,5000,"14/3"],
+    [114,"SORCERER STAFF",3,"S",0,"INT +4","S7/3 Meteor Shower",10,8000,"8/5"],
+    [115,"STAFF OF MAGIC",3,"KPACS",0,"Magic +25%","S6/4 Prot.Magic",10,5000,"8/4"],
+    [116,"DEMON'S GLAIVE",3,"KA",2,"Acid +50%","S4/1 Acid Arrow",40,10000,"10/5"],
+    [117,"DEVIL'S GLAIVE",3,"KA",2,"Cold +50%","S4/2 Cold Beam",40,10000,"10/5"],
+    [118,"THE FLAMBERGE",3,"KPA",0,"MGT +10","S4/3 Feeble Mind",10,15000,"30/6"],
+    [119,"HOLY FLAMBERGE",3,"P",1,"Magic +50%","C7/2 Holy Word",15,20000,"20/6"],
+    [120,"EVIL FLAMBERGE",3,"P",3,"Magic +50%","C7/5 Sun Ray",15,20000,"20/6"],
+    [121,"PADDED ARMOR",4,"KPACSR",0,"—","—",0,10,"AC 1"],
+    [122,"LEATHER ARMOR",4,"KPACR",0,"—","—",0,20,"AC 2"],
+    [123,"SCALE ARMOR",4,"KPACR",0,"—","—",0,50,"AC 3"],
+    [124,"RING MAIL",4,"KPACR",0,"—","—",0,100,"AC 4"],
+    [125,"CHAIN MAIL",4,"KPAC",0,"—","—",0,200,"AC 5"],
+    [126,"SPLINT MAIL",4,"KP",0,"—","—",0,400,"AC 6"],
+    [127,"PLATE MAIL",4,"KP",0,"—","—",0,1000,"AC 7"],
+    [128,"PADDED +1",4,"KPACSR",0,"—","—",0,25,"AC 2"],
+    [129,"LEATHER +1",4,"KPACR",0,"—","—",0,60,"AC 3"],
+    [130,"SCALE +1",4,"KPACR",0,"—","—",0,120,"AC 4"],
+    [131,"RING MAIL +1",4,"KPACR",0,"Fire +5%","—",0,250,"AC 5"],
+    [132,"CHAIN MAIL +1",4,"KPAC",0,"Fire +5%","—",0,500,"AC 6"],
+    [133,"SPLINT MAIL +1",4,"KP",0,"Fire +10%","—",0,1000,"AC 7"],
+    [134,"PLATE MAIL +1",4,"KP",0,"Fire +10%","—",0,2500,"AC 8"],
+    [135,"LEATHER +2",4,"KPACR",0,"Elec +10%","—",0,150,"AC 4"],
+    [136,"SCALE +2",4,"KPACR",0,"Cold +10%","—",0,300,"AC 5"],
+    [137,"RING MAIL +2",4,"KPACR",0,"Fire +15%","—",0,750,"AC 6"],
+    [138,"CHAIN MAIL +2",4,"KPAC",0,"Fire +15%","—",0,1500,"AC 7"],
+    [139,"SPLINT MAIL +2",4,"KP",0,"Fire +20%","—",0,2500,"AC 8"],
+    [140,"PLATE MAIL +2",4,"KP",0,"Fire +20%","—",0,7500,"AC 9"],
+    [141,"BRACERS AC 4",4,"ASR",0,"—","—",0,1000,"AC 4"],
+    [142,"RING MAIL +3",4,"KPACR",0,"SPD +2","—",0,2000,"AC 7"],
+    [143,"CHAIN MAIL +3",4,"KPAC",0,"LCK +4","—",0,4500,"AC 8"],
+    [144,"SPLINT MAIL +3",4,"KP",0,"MGT +2","—",0,7500,"AC 9"],
+    [145,"PLATE MAIL +3",4,"KP",0,"Fire +50%","—",0,15000,"AC 10"],
+    [146,"BRACERS AC 6",4,"ASR",0,"Hold/Fear +20%","S4/7 Shield",20,2500,"AC 6"],
+    [147,"CHAIN MAIL +3",4,"KPAC",0,"Cursed","—",0,4500,"AC 0"],
+    [148,"BRACERS AC 8",4,"KPACSR",0,"Cursed","—",0,7500,"AC 0"],
+    [149,"BLUE RING MAIL",4,"KPACR",0,"Elec +60%","S3/4 Lightning",30,10000,"AC 9"],
+    [150,"RED CHAIN MAIL",4,"KPAC",0,"Fire +60%","S3/1 Fireball",30,15000,"AC 10"],
+    [151,"X!XX!X'S PLATE",4,"KP",2,"LCK +10","LCK(t) +5",10,18000,"AC 11"],
+    [152,"HOLY PLATE",4,"P",1,"Magic +40%","Hold/Fear(t) +50",30,25000,"AC 12"],
+    [153,"UN-HOLY PLATE",4,"P",3,"Magic +40%","Hold/Fear(t) +50",30,25000,"AC 12"],
+    [154,"ULTIMATE PLATE",4,"KAS",0,"Magic +40%","S1/3 Energy Blast",30,30000,"AC 13"],
+    [155,"BRACERS AC 8",4,"ASR",0,"Hold/Fear +60%","S4/7 Shield",40,7500,"AC 8"],
+    [156,"SMALL SHIELD",5,"KPCR",0,"—","—",0,10,"AC 1"],
+    [157,"LARGE SHIELD",5,"KPCR",0,"—","—",0,50,"AC 2"],
+    [158,"SILVER SHIELD",5,"KPCR",0,"Sleep +20%","—",0,100,"AC 2"],
+    [159,"SMALL SHIELD+1",5,"KPCR",0,"—","—",0,100,"AC 2"],
+    [160,"LARGE SHIELD+1",5,"KPCR",0,"—","—",0,200,"AC 3"],
+    [161,"LARGE SHIELD+1",5,"KPCR",0,"Cursed","—",0,200,"AC 0"],
+    [162,"SMALL SHIELD+2",5,"KPCR",0,"—","—",0,400,"AC 3"],
+    [163,"LARGE SHIELD+2",5,"KPCR",0,"—","—",0,800,"AC 4"],
+    [164,"LARGE SHIELD+2",5,"KPCR",0,"Cursed","—",0,800,"AC 0"],
+    [165,"FIRE SHIELD",5,"KPCR",0,"Fire +20%","—",0,2500,"AC 5"],
+    [166,"COLD SHIELD",5,"KPCR",0,"Cold +20%","—",0,2500,"AC 5"],
+    [167,"ELEC SHIELD",5,"KPCR",0,"Elec +20%","—",0,2500,"AC 5"],
+    [168,"ACID SHIELD",5,"KPCR",0,"Acid +20%","—",0,2500,"AC 5"],
+    [169,"MAGIC SHIELD",5,"KPCR",0,"Magic +20%","S4/7 Shield",20,5000,"AC 6"],
+    [170,"DRAGON SHIELD",5,"KPCR",0,"Magic +10%","S7/4 Power Shield",20,8000,"AC 7"],
+    [171,"ROPE & HOOKS",6,"KPACSR",0,"No equip","S2/4 Jump",30,10,"—"],
+    [172,"TORCH",6,"KPACSR",0,"No equip","C1/5 Light",1,2,"—"],
+    [173,"LANTERN",6,"KPACSR",0,"No equip","C1/5 Light",10,20,"—"],
+    [174,"10 FOOT POLE",6,"KPACSR",0,"No equip","—",0,10,"—"],
+    [175,"GARLIC",6,"KPACSR",0,"No equip","—",0,5,"—"],
+    [176,"WOLFSBANE",6,"KPACSR",0,"No equip","—",0,10,"—"],
+    [177,"BELLADONNA",6,"KPACSR",0,"No equip","—",0,25,"—"],
+    [178,"MAGIC HERBS",6,"KPACSR",0,"No equip","C1/4 First Aid",3,50,"—"],
+    [179,"DRIED BEEF",6,"KPACSR",0,"No equip","Food +6",3,40,"—"],
+    [180,"ROBBER'S TOOLS",6,"R",0,"Thievery +20","—",0,150,"—"],
+    [181,"BAG OF SILVER",6,"KPACSR",0,"No equip","—",0,300,"—"],
+    [182,"AMBER GEM",6,"KPACSR",0,"No equip","—",0,500,"—"],
+    [183,"SMELLING SALT",6,"KPACSR",0,"No equip","C1/1 Awaken",3,50,"—"],
+    [184,"BAG OF SAND",6,"KPACSR",0,"No equip","S1/8 Sleep",5,100,"—"],
+    [185,"MIGHT POTION",6,"KPACSR",0,"No equip","MGT(t) +5",3,200,"—"],
+    [186,"SPEED POTION",6,"KPACSR",0,"No equip","SPD(t) +5",3,200,"—"],
+    [187,"SUNDIAL",6,"KPACSR",0,"No equip","S1/7 Location",50,500,"—"],
+    [188,"CURING POTION",6,"KPACSR",0,"No equip","C2/1 Cure Wounds",4,350,"—"],
+    [189,"MAGIC POTION",6,"KPACSR",0,"No equip","MP +10",2,500,"—"],
+    [190,"DEFENSE RING",6,"KPACSR",0,"AC +1","S2/3 ID monster",30,500,"—"],
+    [191,"BAG OF GARBAGE",6,"KPACSR",0,"Cursed","—",0,100,"—"],
+    [192,"SCROLL OF FIRE",6,"KPACSR",0,"No equip","S3/1 Fireball",1,300,"—"],
+    [193,"FLYING CARPET",6,"S",0,"AC +2","S3/2 Fly",10,500,"—"],
+    [194,"JADE AMULET",6,"none",2,"Special","—",0,600,"—"],
+    [195,"ANTIDOTE BREW",6,"KPACSR",0,"No equip","C4/2 Neut. Pois",2,500,"—"],
+    [196,"SKILL POTION",6,"KPACSR",0,"No equip","Level(t) +5",5,600,"—"],
+    [197,"BOOTS OF SPEED",6,"KPACSR",0,"SPD +5","SPD(t) +10",10,800,"—"],
+    [198,"LUCKY CHARM",6,"KPACSR",0,"LCK +5","LCK(t) +10",20,800,"—"],
+    [199,"WAND OF FIRE",6,"AS",0,"Fire +15%","S3/1 Fireball",10,1000,"—"],
+    [200,"UNDEAD AMULET",6,"KPACSR",0,"Hold/Fear +50%","C1/8 Turn Undead",20,800,"—"],
+    [201,"SILENT CHIME",6,"KPACSR",0,"No equip","C2/7 Silence",20,400,"—"],
+    [202,"BELT OF POWER",6,"KPR",0,"MGT +5","—",0,600,"—"],
+    [203,"MODEL BOAT",6,"KPACSR",0,"No equip","C3/8 Walk on Water",15,400,"—"],
+    [204,"DEFENSE CLOAK",6,"KPACSR",0,"AC +2","—",0,700,"—"],
+    [205,"KNOWLEDGE BOOK",6,"PACS",0,"INT +2","SPL(t) +1",4,1000,"—"],
+    [206,"RUBY IDOL",6,"KPACSR",0,"No equip","—",0,3000,"—"],
+    [207,"SORCERER ROBE",6,"S",0,"INT +5","S3/3 Invisibility",20,2500,"—"],
+    [208,"POWER GAUNTLET",6,"KPACR",0,"MGT +5","—",0,3000,"—"],
+    [209,"CLERIC'S BEADS",6,"C",0,"PER +5","C2/1 Cure Wounds",50,3000,"—"],
+    [210,"HORN OF DEATH",6,"KPACSR",0,"No equip","S5/3 Finger of Death",10,2500,"—"],
+    [211,"POTION OF LIFE",6,"KPACSR",0,"No equip","C6/2 Raise Dead",2,1500,"—"],
+    [212,"SHINY PENDANT",6,"KPACSR",0,"Sleep +30%","S2/2 Hypnotize",10,2000,"—"],
+    [213,"LIGHTNING WAND",6,"ACR",0,"Elec +20%","S3/4 Lightning",10,1500,"—"],
+    [214,"PRECISION RING",6,"KPACSR",0,"ACC +5","—",0,3000,"—"],
+    [215,"RETURN SCROLL",6,"KPACSR",0,"No equip","C6/5 Town Portal",1,2000,"—"],
+    [216,"TELEPORT HELM",6,"KPACSR",0,"Magic +10%","S5/5 Teleport",20,5000,"—"],
+    [217,"YOUTH POTION",6,"KPACSR",0,"No equip","C6/3 Rejuvenate",2,4000,"—"],
+    [218,"BELLS OF TIME",6,"KPACSR",0,"No equip","Age +10",50,1000,"—"],
+    [219,"MAGIC OIL",6,"KPACSR",0,"No equip","S6/5 Recharge Item",1,3000,"—"],
+    [220,"MAGIC VEST",6,"KPACSR",0,"Magic +20%","S4/8 Time Distortion",10,6000,"—"],
+    [221,"DESTROYER WAND",6,"AS",0,"Magic +10%","S6/2 Disintegration",10,7000,"—"],
+    [222,"ELEMENT SCARAB",6,"KPACSR",0,"PER +5","C7/3 Prot.Elements",20,6000,"—"],
+    [223,"SUN SCROLL",6,"KPACSR",0,"No equip","C7/5 Sun Ray",1,3000,"—"],
+    [224,"STAR RUBY",6,"KPACSR",0,"LCK +10","S1/3 Energy Blast",30,6000,"—"],
+    [225,"STAR SAPPHIRE",6,"KPACSR",0,"Magic +30%","S6/4 Prot.Magic",10,6000,"—"],
+    [226,"WEALTH CHEST",6,"KPACSR",0,"No equip","Gold +20",5,6000,"—"],
+    [227,"GEM SACK",6,"KPACSR",0,"No equip","Gems +10",10,10000,"—"],
+    [228,"DIAMOND COLLAR",6,"KPACSR",0,"Age +80","S7/5 Prismatic Light",10,10000,"—"],
+    [229,"FIRE OPAL",6,"KPACSR",0,"Age +80","S7/3 Meteor Shower",10,10000,"—"],
+    [230,"UNOBTAINIUM",6,"none",2,"Special","—",0,50000,"—"],
+    [231,"VELLUM SCROLL",6,"KPACSR",0,"No equip","—",0,10,"—"],
+    [232,"RUBY WHISTLE",6,"KPACSR",0,"LCK +2","C1/1 Awaken",200,500,"—"],
+    [233,"KINGS PASS",6,"KPACSR",0,"No equip","—",0,0,"—"],
+    [234,"MERCHANTS PASS",6,"KPACSR",0,"No equip","—",0,0,"—"],
+    [235,"CRYSTAL KEY",6,"KPACSR",0,"No equip","S7/5 Prismatic Light",10,1000,"—"],
+    [236,"CORAL KEY",6,"KPACSR",0,"No equip","C3/8 Walk on Water",10,300,"—"],
+    [237,"BRONZE KEY",6,"KPACSR",0,"No equip","S1/2 Detect Magic",20,500,"—"],
+    [238,"SILVER KEY",6,"KPACSR",0,"No equip","S1/5 Leather Skin",30,600,"—"],
+    [239,"GOLD KEY",6,"KPACSR",0,"No equip","S3/3 Invisibility",15,800,"—"],
+    [240,"DIAMOND KEY",6,"KPACSR",0,"No equip","S5/5 Teleport",20,2000,"—"],
+    [241,"CACTUS NECTAR",6,"KPACSR",0,"No equip","C3/1 Create Food",10,400,"—"],
+    [242,"MAP OF DESERT",6,"KPACSR",0,"No equip","S1/7 Location",20,400,"—"],
+    [243,"LASER BLASTER",6,"KPACSR",0,"ACC +5","S6/2 Disintegration",10,2000,"—"],
+    [244,"DRAGONS TOOTH",6,"KPACSR",0,"No equip","C6/3 Rejuvenate",10,1500,"—"],
+    [245,"WYVERN EYE",6,"KPACSR",0,"No equip","S2/8 Scare",20,1000,"—"],
+    [246,"MEDUSA HEAD",6,"KPACSR",0,"Cursed","—",0,0,"—"],
+    [247,"RING OF OKRIM",6,"KPACSR",0,"LCK +10","S4/8 Time Distortion",20,3000,"—"],
+    [248,"B QUEEN IDOL",6,"KPACSR",0,"No equip","—",0,0,"—"],
+    [249,"W QUEEN IDOL",6,"KPACSR",0,"No equip","—",0,0,"—"],
+    [250,"PIRATES MAP A",6,"KPACSR",0,"No equip","—",0,1000,"—"],
+    [251,"PIRATES MAP B",6,"KPACSR",0,"No equip","—",0,2000,"—"],
+    [252,"THUNDRANIUM",6,"KPACSR",0,"No equip","MGT(t) +15",250,10000,"—"],
+    [253,"KEY CARD",6,"KPACSR",0,"No equip","—",0,0,"—"],
+    [254,"EYE OF GOROS",6,"KPACSR",0,"No equip","S7/1 Astral Spell",20,10000,"—"],
+    [255,"(USELESS ITEM)",6,"KPACSR",0,"No equip","—",0,0,"—"],
+  ];
+
+  const ITEM_GROUP_LABELS = {
+    1: "One-handed weapon",
+    2: "Ranged weapon",
+    3: "Two-handed weapon",
+    4: "Armor",
+    5: "Shield",
+    6: "Miscellaneous"
+  };
+
+  const ITEM_GROUP_SHORT = {
+    1: "1H weapon",
+    2: "Ranged",
+    3: "2H weapon",
+    4: "Armor",
+    5: "Shield",
+    6: "Misc"
+  };
+
+  const ITEM_CLASS_LETTERS = {
+    K: "Knight",
+    P: "Paladin",
+    A: "Archer",
+    C: "Cleric",
+    S: "Sorcerer",
+    R: "Robber"
+  };
+
+  const ITEMS = ITEM_DATA.map((row) => {
+    if (!row) return null;
+    const [id, name, group, classes, alignment, equip, use, maxCharges, price, damage] = row;
+    return {
+      id, name, group, classes, alignment, equip, use, maxCharges, price, damage,
+      cursed: equip === "Cursed",
+      equippable: group !== 6 || equip !== "No equip"
+    };
+  });
+
+  const INVENTORY_SIDES = [
+    { id: "equipped", label: "Equipped", prefix: "E", idsOff: EQUIPPED_IDS_OFF, chargesOff: EQUIPPED_CHARGES_OFF },
+    { id: "backpack", label: "Backpack", prefix: "B", idsOff: BACKPACK_IDS_OFF, chargesOff: BACKPACK_CHARGES_OFF }
+  ];
 
   /* ------------------------------------------------------------------ *
    *  Value mappings
@@ -1217,7 +1663,10 @@
     issueHosts: new Map(),   // anchor id -> container for inline warnings
     issues: [],              // validation issues for the selected character
     xpHelper: null,          // "XP for level" controls under Experience
-    xpTargetSlot: -1         // slot the XP target level was last initialised for
+    xpTargetSlot: -1,        // slot the XP target level was last initialised for
+    invRows: new Map(),      // "equipped:0" -> row elements
+    giveSelect: null,        // "give item" <select>
+    giveDetail: null         // item detail panel under the give controls
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1242,6 +1691,7 @@
     attributeFields: $("attributeFields"),
     raceTraitsNote: $("raceTraitsNote"),
     resistanceFields: $("resistanceFields"),
+    inventoryFields: $("inventoryFields"),
     charForm: $("charForm"),
     healBtn: $("healBtn"),
     fixAllBtn: $("fixAllBtn"),
@@ -1265,6 +1715,96 @@
 
   function slotBase(index = state.slot) {
     return index * RECORD_SIZE;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Inventory helpers
+   * ------------------------------------------------------------------ */
+  function itemById(id) {
+    return id >= 1 && id < ITEMS.length ? ITEMS[id] : null;
+  }
+
+  function inventorySide(sideId) {
+    return INVENTORY_SIDES.find((side) => side.id === sideId);
+  }
+
+  function readItemEntry(sideId, index, slot = state.slot) {
+    const side = inventorySide(sideId);
+    const base = slotBase(slot);
+    return {
+      id: state.bytes[base + side.idsOff + index],
+      charges: state.bytes[base + side.chargesOff + index]
+    };
+  }
+
+  function writeItemEntry(sideId, index, id, charges) {
+    const side = inventorySide(sideId);
+    const base = slotBase();
+    state.bytes[base + side.idsOff + index] = id & 0xFF;
+    state.bytes[base + side.chargesOff + index] = charges & 0xFF;
+    updateDirtyBadge();
+  }
+
+  function firstFreeItemIndex(sideId, slot = state.slot) {
+    for (let index = 0; index < INV_COUNT; index += 1) {
+      if (readItemEntry(sideId, index, slot).id === 0) return index;
+    }
+    return -1;
+  }
+
+  function collectEquippedEntries() {
+    const entries = [];
+    for (let index = 0; index < INV_COUNT; index += 1) {
+      const entry = readItemEntry("equipped", index);
+      const item = itemById(entry.id);
+      if (item) entries.push({ ...entry, index, item });
+    }
+    return entries;
+  }
+
+  // One-handed and two-handed weapons share the single hand-to-hand slot.
+  function itemEquipCategory(item) {
+    if (!item) return null;
+    if (item.group === 1 || item.group === 3) return "hand";
+    if (item.group === 2) return "ranged";
+    if (item.group === 4) return "armor";
+    if (item.group === 5) return "shield";
+    return "misc";
+  }
+
+  // Hard restrictions enforced by the editor. Class/alignment conflicts are
+  // intentionally allowed and only flagged, so illegal combinations can be
+  // tested in the game.
+  function equipBlockReason(item, equippedEntries = collectEquippedEntries()) {
+    if (!item.equippable) {
+      return `${item.name} cannot be equipped; it is used from the backpack.`;
+    }
+
+    const category = itemEquipCategory(item);
+    if (category === "hand") {
+      const existing = equippedEntries.find((entry) => itemEquipCategory(entry.item) === "hand");
+      if (existing) {
+        return `Only one hand-to-hand weapon can be equipped; ${existing.item.name} is already readied.`;
+      }
+    }
+    if (category === "ranged") {
+      const existing = equippedEntries.find((entry) => itemEquipCategory(entry.item) === "ranged");
+      if (existing) {
+        return `Only one missile weapon can be equipped; ${existing.item.name} is already readied.`;
+      }
+    }
+    return "";
+  }
+
+  // Low-level move used by both the Unequip button and validation fixes.
+  function moveEquippedToBackpack(index) {
+    const entry = readItemEntry("equipped", index);
+    if (!entry.id) return true;
+    const free = firstFreeItemIndex("backpack");
+    if (free < 0) return false;
+    writeItemEntry("backpack", free, entry.id, entry.charges);
+    writeItemEntry("equipped", index, 0, 0);
+    return true;
   }
 
   function optionText(option, useHex) {
@@ -1516,6 +2056,7 @@
     /* Attributes and resistances: base then current for each entry. */
     buildPairTable(els.attributeFields, STATS, "Attribute");
     buildPairTable(els.resistanceFields, RESISTANCES, "Resistance", "%");
+    buildInventory();
   }
 
   /* Raise XP to what a target level needs, without touching the level, so
@@ -1678,6 +2219,381 @@
   }
 
   /* ------------------------------------------------------------------ *
+   *  Inventory UI
+   * ------------------------------------------------------------------ */
+  function makeInventoryTag(text, className) {
+    const tag = document.createElement("span");
+    tag.className = `inv-tag ${className}`.trim();
+    tag.textContent = text;
+    return tag;
+  }
+
+  function makeInventoryButton(text, title, handler, { danger = false, disabled = false } = {}) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `btn small${danger ? " danger" : ""}`;
+    button.textContent = text;
+    button.title = title;
+    button.disabled = disabled;
+    button.addEventListener("click", handler);
+    return button;
+  }
+
+  function buildInventory() {
+    const box = document.createElement("div");
+    box.className = "inventory";
+
+    for (const side of INVENTORY_SIDES) {
+      const block = document.createElement("div");
+      block.className = "inv-block";
+
+      const head = document.createElement("div");
+      head.className = "inv-block-head";
+      const heading = document.createElement("h3");
+      heading.textContent = side.label;
+      const meta = document.createElement("span");
+      meta.textContent =
+        `6 slots · IDs 0x${hex(side.idsOff)}–0x${hex(side.idsOff + INV_COUNT - 1)} · ` +
+        `charges 0x${hex(side.chargesOff)}–0x${hex(side.chargesOff + INV_COUNT - 1)}`;
+      head.append(heading, meta);
+
+      const list = document.createElement("div");
+      list.className = "inv-list";
+      for (let index = 0; index < INV_COUNT; index += 1) {
+        list.appendChild(makeInventoryRow(side, index));
+      }
+
+      block.append(head, list);
+      box.appendChild(block);
+    }
+
+    const give = document.createElement("div");
+    give.className = "inv-give";
+
+    const giveTitle = document.createElement("div");
+    giveTitle.className = "inv-give-title";
+    giveTitle.textContent = "Give item from the game's item list";
+
+    const controls = document.createElement("div");
+    controls.className = "inv-give-controls";
+
+    const select = document.createElement("select");
+    select.id = "giveItemSelect";
+    select.title = "Choose any item from mm.exe and add it to this character.";
+    populateGiveItemSelect(select);
+
+    const addButton = makeInventoryButton(
+      "Add to Backpack",
+      "Add the selected item with full charges to the first free backpack slot.",
+      giveSelectedItem
+    );
+
+    controls.append(select, addButton);
+
+    const detail = document.createElement("div");
+    detail.className = "inv-detail";
+
+    give.append(giveTitle, controls, detail);
+    box.appendChild(give);
+    els.inventoryFields.appendChild(box);
+
+    state.giveSelect = select;
+    state.giveDetail = detail;
+    select.addEventListener("change", updateGiveItemDetail);
+    updateGiveItemDetail();
+  }
+
+  function makeInventoryRow(side, index) {
+    const key = `${side.id}:${index}`;
+    const row = document.createElement("div");
+    row.className = "inv-row";
+    row.dataset.invKey = key;
+
+    const slot = document.createElement("span");
+    slot.className = "inv-slot";
+    slot.textContent = `${side.prefix}${index + 1}`;
+    slot.title =
+      `Item ID at record offset 0x${hex(side.idsOff + index)}, ` +
+      `charges at 0x${hex(side.chargesOff + index)}`;
+
+    const main = document.createElement("div");
+    main.className = "inv-main";
+    const name = document.createElement("div");
+    name.className = "inv-name";
+    const showDetails = () => {
+      const entry = readItemEntry(side.id, index);
+      if (entry.id) showItemDetails(entry.id);
+    };
+    name.addEventListener("click", showDetails);
+    name.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showDetails();
+      }
+    });
+    const meta = document.createElement("div");
+    meta.className = "inv-meta";
+    main.append(name, meta);
+
+    const charges = document.createElement("div");
+    charges.className = "inv-charges";
+
+    const actions = document.createElement("div");
+    actions.className = "inv-actions";
+
+    row.append(slot, main, charges, actions, makeIssueHost(`inv:${key}`));
+    state.invRows.set(key, { row, name, meta, charges, actions, side, index });
+    return row;
+  }
+
+  function populateGiveItemSelect(select) {
+    for (let group = 1; group <= 6; group += 1) {
+      const groupNode = document.createElement("optgroup");
+      groupNode.label = ITEM_GROUP_LABELS[group];
+      for (let id = 1; id < ITEMS.length; id += 1) {
+        const item = ITEMS[id];
+        if (!item || item.group !== group) continue;
+
+        const flags = [];
+        if (item.maxCharges > 0) flags.push(`${item.maxCharges} ch`);
+        if (item.cursed) flags.push("cursed");
+
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent =
+          `${item.id}. ${item.name}${flags.length ? ` (${flags.join(", ")})` : ""}`;
+        groupNode.appendChild(option);
+      }
+      select.appendChild(groupNode);
+    }
+    select.value = "1";
+  }
+
+  function expandItemClasses(classes) {
+    if (classes === "none") return "none (quest/special item)";
+    return Array.from(classes)
+      .map((letter) => ITEM_CLASS_LETTERS[letter] || letter)
+      .join(", ");
+  }
+
+  function alignmentLabel(value) {
+    return value === 0 ? "Any" : optionLabel(ALIGNMENT_OPTIONS, value, "Unknown");
+  }
+
+  function updateGiveItemDetail() {
+    if (!state.giveSelect || !state.giveDetail) return;
+    const detail = state.giveDetail;
+    detail.replaceChildren();
+
+    const item = itemById(Number(state.giveSelect.value));
+    if (!item) return;
+
+    const line = (text, className = "") => {
+      const span = document.createElement("span");
+      span.textContent = text;
+      if (className) span.className = className;
+      detail.appendChild(span);
+    };
+    const br = () => detail.appendChild(document.createElement("br"));
+
+    line(item.name);
+    line(` · #${item.id} · ${ITEM_GROUP_LABELS[item.group]}`);
+    br();
+    line(`Classes: ${expandItemClasses(item.classes)}`);
+    line(` · Alignment: ${alignmentLabel(item.alignment)}`);
+    br();
+    line(`Equip: ${item.equip === "—" ? "no bonus" : item.equip}`);
+    line(` · Use: ${item.use === "—" ? "none" : item.use}`);
+    line(` · Max charges: ${item.maxCharges || "none"}`);
+    line(` · Price: ${formatNumber(item.price)}`);
+    if (item.damage !== "—") line(` · Dmg/AC: ${item.damage}`);
+
+    if (item.cursed) {
+      br();
+      line("Cursed item — be careful when equipping it.", "cursed");
+    }
+  }
+
+  // Clicking an item name mirrors that item into the give-item selector so
+  // its full details appear below the list.
+  function showItemDetails(id) {
+    if (!state.giveSelect) return;
+    const item = itemById(id);
+    if (!item) return;
+
+    state.giveSelect.value = String(item.id);
+    updateGiveItemDetail();
+    if (state.giveDetail) {
+      state.giveDetail.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  function refreshInventory() {
+    if (!state.loaded) return;
+
+    for (const ref of state.invRows.values()) {
+      const entry = readItemEntry(ref.side.id, ref.index);
+      const item = itemById(entry.id);
+
+      ref.row.classList.toggle("is-empty", !item);
+      ref.row.classList.toggle("is-cursed", Boolean(item && item.cursed));
+      ref.name.textContent = item ? item.name : "Empty slot";
+      if (item) {
+        ref.name.tabIndex = 0;
+        ref.name.setAttribute("role", "button");
+        ref.name.title = `Show ${item.name} in the item list`;
+      } else {
+        ref.name.tabIndex = -1;
+        ref.name.removeAttribute("role");
+        ref.name.removeAttribute("title");
+      }
+      ref.meta.replaceChildren();
+      ref.charges.textContent = "";
+      ref.actions.replaceChildren();
+
+      if (!item) {
+        continue;
+      }
+
+      ref.meta.appendChild(makeInventoryTag(`#${item.id}`, "no-equip"));
+      const groupSpan = document.createElement("span");
+      groupSpan.textContent = ITEM_GROUP_SHORT[item.group];
+      ref.meta.appendChild(groupSpan);
+      if (item.cursed) ref.meta.appendChild(makeInventoryTag("Cursed", "cursed"));
+      if (!item.equippable) ref.meta.appendChild(makeInventoryTag("Not equippable", "no-equip"));
+
+      if (item.maxCharges > 0) {
+        ref.charges.textContent = `${entry.charges}/${item.maxCharges} ch`;
+      } else if (entry.charges) {
+        ref.charges.textContent = `${entry.charges} ch`;
+      }
+
+      if (ref.side.id === "backpack") {
+        ref.actions.appendChild(makeInventoryButton(
+          "Equip",
+          item.equippable
+            ? "Move this item to the first free equipped slot."
+            : "This item cannot be equipped; use it from the backpack.",
+          () => equipBackpackItem(ref.index),
+          { disabled: !item.equippable }
+        ));
+      } else {
+        const freeBackpack = firstFreeItemIndex("backpack") >= 0;
+        ref.actions.appendChild(makeInventoryButton(
+          "Unequip",
+          freeBackpack
+            ? "Move this item to the first free backpack slot."
+            : "The backpack is full; remove an item first.",
+          () => unequipEquippedItem(ref.index),
+          { disabled: !freeBackpack }
+        ));
+      }
+
+      if (item.maxCharges > 0 && entry.charges !== item.maxCharges) {
+        ref.actions.appendChild(makeInventoryButton(
+          "Recharge",
+          `Restore the item to ${item.maxCharges} charges.`,
+          () => rechargeInventoryItem(ref.side.id, ref.index)
+        ));
+      }
+
+      ref.actions.appendChild(makeInventoryButton(
+        "Discard",
+        `Discard ${item.name} from this slot.`,
+        () => removeInventoryItem(ref.side.id, ref.index),
+        { danger: true }
+      ));
+    }
+  }
+
+  function equipBackpackItem(index) {
+    const entry = readItemEntry("backpack", index);
+    const item = itemById(entry.id);
+    if (!item) return;
+
+    const reason = equipBlockReason(item);
+    if (reason) {
+      toast(reason, "error", 6000);
+      return;
+    }
+
+    const free = firstFreeItemIndex("equipped");
+    if (free < 0) {
+      toast("All 6 equipped slots are full. Unequip an item first.", "error", 5000);
+      return;
+    }
+
+    writeItemEntry("equipped", free, entry.id, entry.charges);
+    writeItemEntry("backpack", index, 0, 0);
+    refreshAll();
+    toast(`Equipped ${item.name}.`, "success");
+  }
+
+  function unequipEquippedItem(index) {
+    const entry = readItemEntry("equipped", index);
+    const item = itemById(entry.id);
+    if (!item) return;
+
+    if (!moveEquippedToBackpack(index)) {
+      toast("The backpack is full. Remove an item before unequipping.", "error", 5000);
+      return;
+    }
+    refreshAll();
+    toast(`Moved ${item.name} to the backpack.`, "success");
+  }
+
+  function rechargeInventoryItem(sideId, index) {
+    const entry = readItemEntry(sideId, index);
+    const item = itemById(entry.id);
+    if (!item || item.maxCharges <= 0) return;
+
+    writeItemEntry(sideId, index, item.id, item.maxCharges);
+    refreshAll();
+    toast(
+      `Recharged ${item.name} to ${item.maxCharges} charge${item.maxCharges === 1 ? "" : "s"}.`,
+      "success"
+    );
+  }
+
+  function removeInventoryItem(sideId, index) {
+    const entry = readItemEntry(sideId, index);
+    const item = itemById(entry.id);
+    if (!item) return;
+
+    const spot = sideId === "equipped" ? "equipped" : "backpack";
+    const confirmed = window.confirm(
+      `Discard ${item.name} from the ${spot}?\n\n` +
+      "The item is deleted from the loaded save; download the file to keep the change."
+    );
+    if (!confirmed) return;
+
+    writeItemEntry(sideId, index, 0, 0);
+    refreshAll();
+    toast(`Discarded ${item.name}.`, "success");
+  }
+
+  function giveSelectedItem() {
+    if (!state.giveSelect) return;
+    const item = itemById(Number(state.giveSelect.value));
+    if (!item) return;
+
+    const free = firstFreeItemIndex("backpack");
+    if (free < 0) {
+      toast("The backpack is full. Remove or equip an item first.", "error", 5000);
+      return;
+    }
+
+    writeItemEntry("backpack", free, item.id, item.maxCharges);
+    refreshAll();
+    toast(
+      item.maxCharges > 0
+        ? `Added ${item.name} to the backpack with ${item.maxCharges} charges.`
+        : `Added ${item.name} to the backpack.`,
+      "success"
+    );
+  }
+
+  /* ------------------------------------------------------------------ *
    *  Input handlers
    * ------------------------------------------------------------------ */
   function handleNumberInput(event) {
@@ -1826,6 +2742,7 @@
     );
 
     updateRaceTraits();
+    refreshInventory();
     updateHeader();
     updateEmptyNotice();
     updateDirtyBadge();
@@ -2140,6 +3057,126 @@
     if (readField(item.currentKey) < min) writeField(item.currentKey, min);
   }
 
+  // Equipment issues are checked against the currently equipped items only.
+  // Class/alignment conflicts and the two-handed + shield combination are
+  // allowed (so they can be tested in game) but reported as errors with an
+  // Unequip fix.
+  function validateInventory() {
+    const issues = [];
+    const equipped = collectEquippedEntries();
+    const classValue = readField("class");
+    const classLetter = {
+      [CLASS_ID.KNIGHT]: "K",
+      [CLASS_ID.PALADIN]: "P",
+      [CLASS_ID.ARCHER]: "A",
+      [CLASS_ID.CLERIC]: "C",
+      [CLASS_ID.SORCERER]: "S",
+      [CLASS_ID.ROBBER]: "R"
+    }[classValue];
+    const knownClass =
+      CLASS_OPTIONS.some((option) => option.value === classValue) && Boolean(classLetter);
+    const className = optionLabel(CLASS_OPTIONS, classValue, "Unknown class");
+
+    let alignment = readField("alignmentCurrent");
+    if (alignment < 1 || alignment > 3) alignment = readField("alignmentInitial");
+    const hasAlignment = alignment >= 1 && alignment <= 3;
+    const alignmentName = optionLabel(ALIGNMENT_OPTIONS, alignment, "Unknown alignment");
+
+    for (const entry of equipped) {
+      const { item, index } = entry;
+      const invKey = `equipped:${index}`;
+      const unequipFix = () => moveEquippedToBackpack(index);
+
+      if (!item.equippable) {
+        issues.push({
+          anchor: `inv:${invKey}`,
+          invKey,
+          severity: "bad",
+          message: `${item.name} cannot be equipped`,
+          action: `unequip ${item.name}`,
+          fix: unequipFix
+        });
+      }
+
+      if (knownClass) {
+        const usable = item.classes !== "none" && item.classes.includes(classLetter);
+        if (!usable) {
+          issues.push({
+            anchor: `inv:${invKey}`,
+            invKey,
+            severity: "bad",
+            message: item.classes === "none"
+              ? `${item.name} cannot be used by any class`
+              : `${item.name} is not usable by a ${className}`,
+            action: `unequip ${item.name}`,
+            fix: unequipFix
+          });
+        }
+      }
+
+      if (hasAlignment && item.alignment !== 0 && item.alignment !== alignment) {
+        issues.push({
+          anchor: `inv:${invKey}`,
+          invKey,
+          severity: "bad",
+          message:
+            `${item.name} requires ${alignmentLabel(item.alignment)} alignment ` +
+            `(character is ${alignmentName})`,
+          action: `unequip ${item.name}`,
+          fix: unequipFix
+        });
+      }
+    }
+
+    const twoHanded = equipped.filter((entry) => entry.item.group === 3);
+    const shields = equipped.filter((entry) => entry.item.group === 5);
+    if (twoHanded.length > 0 && shields.length > 0) {
+      const weaponNames = twoHanded.map((entry) => entry.item.name).join(", ");
+      for (const shield of shields) {
+        issues.push({
+          anchor: `inv:equipped:${shield.index}`,
+          invKey: `equipped:${shield.index}`,
+          severity: "bad",
+          message:
+            `${shield.item.name} cannot be combined with a two-handed weapon ` +
+            `(${weaponNames})`,
+          action: `unequip ${shield.item.name}`,
+          fix: () => moveEquippedToBackpack(shield.index)
+        });
+      }
+    }
+
+    const flagExtra = (entries, label) => {
+      if (entries.length < 2) return;
+      for (const extra of entries.slice(1)) {
+        issues.push({
+          anchor: `inv:equipped:${extra.index}`,
+          invKey: `equipped:${extra.index}`,
+          severity: "bad",
+          message: `Only one ${label} can be equipped (${extra.item.name})`,
+          action: `unequip ${extra.item.name}`,
+          fix: () => moveEquippedToBackpack(extra.index)
+        });
+      }
+    };
+
+    flagExtra(
+      equipped.filter((entry) => entry.item.group === 1 || entry.item.group === 3),
+      "hand-to-hand weapon"
+    );
+    flagExtra(
+      equipped.filter((entry) => entry.item.group === 2),
+      "missile weapon"
+    );
+    flagExtra(
+      equipped.filter((entry) => entry.item.group === 4),
+      "suit of armor"
+    );
+    flagExtra(shields, "shield");
+
+    return issues;
+  }
+
   // The target is a healthy character: current values equal base values,
   // condition Good, full HP/SP and no penalties. Hints point there; values
   // only change when the user clicks a fix.
@@ -2343,6 +3380,8 @@
       });
     }
 
+    issues.push(...validateInventory());
+
     if (!knownClass) return issues;
 
     /* 5. XP vs. level (base level) and class. */
@@ -2409,9 +3448,12 @@
       input.classList.remove("is-invalid-warn", "is-invalid-bad");
       input.removeAttribute("aria-invalid");
     }
+    for (const ref of state.invRows.values()) {
+      ref.row.classList.remove("is-invalid-warn", "is-invalid-bad");
+    }
 
     issues.forEach((issue, index) => {
-      for (const key of issue.fields) {
+      for (const key of (issue.fields || [])) {
         const input = state.numberInputs.get(key) || state.selectInputs.get(key);
         if (!input) continue;
         // A red issue wins over an amber one on the same input.
@@ -2420,6 +3462,16 @@
           input.classList.add(`is-invalid-${issue.severity}`);
         }
         input.setAttribute("aria-invalid", "true");
+      }
+
+      if (issue.invKey) {
+        const ref = state.invRows.get(issue.invKey);
+        if (ref) {
+          if (issue.severity === "bad") ref.row.classList.remove("is-invalid-warn");
+          if (!ref.row.classList.contains("is-invalid-bad")) {
+            ref.row.classList.add(`is-invalid-${issue.severity}`);
+          }
+        }
       }
 
       const host = state.issueHosts.get(issue.anchor);
@@ -2456,8 +3508,12 @@
   function applyFix(index) {
     const issue = state.issues[index];
     if (!issue) return;
-    issue.fix();
+    const result = issue.fix();
     refreshAll();
+    if (result === false) {
+      toast(`Could not apply fix: ${issue.message}.`, "error", 5000);
+      return;
+    }
     toast(`Fixed: ${issue.message}.`, "success", 2600);
   }
 
@@ -2470,8 +3526,13 @@
     for (let pass = 0; pass < 8; pass += 1) {
       const issues = validateCharacter();
       if (issues.length === 0) break;
-      for (const issue of issues) issue.fix();
-      applied += issues.length;
+      let changed = false;
+      for (const issue of issues) {
+        if (issue.fix() === false) continue;
+        applied += 1;
+        changed = true;
+      }
+      if (!changed) break;
     }
     refreshAll();
 
