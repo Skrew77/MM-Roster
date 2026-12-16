@@ -6,11 +6,17 @@ Reference table of tracked quests (IDs `0`–`28`) and notable unnumbered progre
 
 Each character record in `ROSTER.DTA` tracks a single Active Quest ID (`0` = None, `1`–`28` = Quest ID).
 
+> **Main quest vs. Active Quest ID (work in progress):**
+>
+> - **Observed:** the main storyline is tracked in Flags 0 (`0x70`): `0x01` after receiving the Vellum Scroll, `0x02` after visiting Agar. Receiving the scroll left the Active Quest ID (`0x6D`) at `0`.
+> - **Likely:** the long-term main quest therefore does not block other (short-term) quests.
+> - **Not confirmed:** the Active Quest ID may count only the Lords' quests, as ScummVM's quest IDs do. The IDs below would then be wrong. They stay unchanged until a quest taken from a Lord shows the real value in `0x6D`.
+
 | ID | Name | Additional Info |
 | :--- | :--- | :--- |
 | 0 | None | No active quest assigned to this character. |
-| 1 | Bring the Vellum Scroll to Agar | **Giver:** Old Man — Sorpigal Dungeon (`1,2`)<br>**Target:** Agar — Erliquin (`9,15`)<br>**Notes:** Sequential main story quest; requires Vellum Scroll. |
-| 2 | Bring the Vellum Scroll to Telgoran | **Giver:** Agar — Erliquin (`9,15`)<br>**Target:** Telgoran — Dusk (`8,0`)<br>**Notes:** Sequential main story quest; requires Vellum Scroll. |
+| 1 | Bring the Vellum Scroll to Agar | **Giver:** Old Man — Sorpigal Dungeon (`1,2`)<br>**Target:** Agar — Erliquin (`4,3`)<br>**Notes:** Sequential main story quest; requires Vellum Scroll. Observed in game: accepting this quest leaves the Active Quest ID (`0x6D`) at `0`. Instead, the first character receives the **Vellum Scroll** and Flags 0 (`0x70`) is set to `0x01` for every party member. After visiting Agar, Flags 0 changes to `0x02`. |
+| 2 | Bring the Vellum Scroll to Telgoran | **Giver:** Agar — Erliquin (`4,3`)<br>**Target:** Telgoran — Dusk (`8,0`)<br>**Notes:** Sequential main story quest; requires Vellum Scroll. Observed in game: Flags 0 (`0x70`) is `0x02` after visiting Agar. |
 | 3 | Find the Brothers and the Gold Key | **Giver:** Telgoran — Dusk (`8,0`)<br>**Target:** Zam in Portsmith (`12,2`), Zom in Algary (`13,1`), Ruby Whistle in Overworld `C-1` (`7,7`), Gold Key in Enchanted Forest Stronghold Lvl 2 (`B-3`, `14,2`)<br>**Notes:** Search the white dog statue on Lvl 2 after using the Ruby Whistle to enter. |
 | 4 | Find King Alamar | **Giver:** King Alamar — Castle Doom (`A-1`, `3,10`)<br>**Target:** Imposter King — Castle Alamar (`E-3`, `8,13`)<br>**Notes:** Use the Gold Key to free King Alamar and obtain the **Eye of Goros**, then expose the imposter in Castle Alamar. |
 | 5 | Escape the Soul Maze | **Giver:** Triggered upon exposing the imposter in Castle Alamar (`E-3`)<br>**Target:** Soul Maze (sub-level beneath Castle Alamar, `E-3`)<br>**Notes:** Navigate the maze and identify the demon's true name (**Sheltem**). |

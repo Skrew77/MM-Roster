@@ -533,6 +533,27 @@
   }
   .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .field-wide { grid-column: 1 / -1; }
+  /* Progression & Resources: always three equal columns. */
+  #progressionFields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #progressionFields .btn-fix { flex-shrink: 1; white-space: normal; }
+  .line-start { grid-column-start: 1; }
+  .progression-card { container-type: inline-size; }
+  /* Narrow columns: drop the offsets (still in the tooltips) and wrap labels. */
+  @container (max-width: 440px) {
+    #progressionFields { column-gap: 8px; }
+    #progressionFields .field-meta { display: none; }
+    #progressionFields .field-label { white-space: normal; }
+    /* Only one of the spell labels may wrap; keep their inputs aligned. */
+    #progressionFields .field:has(#field_spellLevelBase, #field_spellLevelCurrent) .label-row {
+      min-height: 32px;
+      align-items: flex-end;
+    }
+  }
+  /* Labels take two lines here: reserve both so the inputs stay aligned. */
+  @container (max-width: 305px) {
+    #progressionFields .label-row { min-height: 32px; align-items: flex-end; }
+    #progressionFields .field > input { padding-inline: 6px; }
+  }
   .label-row {
     display: flex;
     align-items: baseline;
@@ -609,7 +630,6 @@
   .stat-name .field-meta { font-weight: 400; }
   .stat-row input[type="number"] { padding: 7px 9px; }
   .stat-row .field-issues { grid-column: 1 / -1; }
-  .field-span-2 { grid-column: span 2; }
 
   /* ---------- XP for level helper ---------- */
   .xp-helper {
@@ -856,7 +876,7 @@
     text-transform: uppercase;
   }
   .inv-give-controls { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; }
-  .inv-give-controls select { flex: 1 1 300px; }
+  .inv-give-controls select { flex: 1 1 300px; font-size: 12.5px; } /* same as .inv-name */
   .inv-give-controls .btn { flex: none; }
   .inv-detail {
     margin-top: 8px;
@@ -979,7 +999,6 @@
     .brand-title { font-size: 19px; }
     .dropzone { padding: 34px 20px; }
     .fields { grid-template-columns: 1fr; }
-    .field-span-2 { grid-column: auto; }
     .stat-head, .stat-row { grid-template-columns: minmax(100px, 1fr) 78px 78px; gap: 8px; }
     .inv-row { grid-template-columns: 30px minmax(0, 1fr); }
     .inv-charges { grid-column: 2; }
@@ -1110,7 +1129,7 @@
               <div class="fields" id="identityFields"></div>
             </section>
 
-            <section class="card">
+            <section class="card progression-card">
               <h2 class="card-title">Progression &amp; Resources</h2>
               <div class="fields" id="progressionFields"></div>
             </section>
@@ -1736,7 +1755,7 @@
 
   const FIELD_LABELS = {
     sex: "Sex",
-    alignmentInitial: "Alignment (initial)",
+    alignmentInitial: "Alignment (base)",
     alignmentCurrent: "Alignment (current)",
     race: "Race",
     class: "Class",
@@ -1746,8 +1765,8 @@
     gold: "Gold",
     gems: "Gems",
     food: "Food",
-    age: "Age",
-    ageDayCounter: "Age day counter",
+    age: "Age (years)",
+    ageDayCounter: "Age (days)",
     spellLevelBase: "Spell level (base)",
     spellLevelCurrent: "Spell level (current)",
     hpCurrent: "HP (current)",
@@ -1760,8 +1779,15 @@
     condition: "Condition"
   };
 
-  const IDENTITY_KEYS    = ["sex", "race", "class", "alignmentInitial", "alignmentCurrent"];
-  const PROGRESSION_KEYS = ["levelBase", "levelCurrent", "experience", "gold", "gems", "food", "age", "ageDayCounter", "spellLevelBase", "spellLevelCurrent"];
+  // "location" is the slot-status byte, not a record field.
+  const IDENTITY_KEYS    = ["race", "class", "sex", "location", "alignmentInitial", "alignmentCurrent", "age", "ageDayCounter"];
+  // One array per line of the three-column Progression & Resources card. The
+  // "XP for level" helper takes the whole line after the first one.
+  const PROGRESSION_ROWS = [
+    ["levelBase", "levelCurrent", "experience"],
+    ["spellLevelBase", "spellLevelCurrent"],
+    ["gold", "gems", "food"]
+  ];
   const VITAL_KEYS       = ["hpCurrent", "hpHealthyMax", "hpEffectiveMax", "spCurrent", "spBase", "acBase", "acCurrent", "condition"];
 
   /* ------------------------------------------------------------------ *
@@ -1781,7 +1807,7 @@
     selectInputs: new Map(), // key -> <select>
     issueHosts: new Map(),   // anchor id -> container for inline warnings
     issues: [],              // validation issues for the selected character
-    xpHelper: null,          // "XP for level" controls under Experience
+    xpHelper: null,          // "XP for level" controls below Experience
     xpTargetSlot: -1,        // slot the XP target level was last initialised for
     quest: null,             // quest card elements
     invRows: new Map(),      // "equipped:0" -> row elements
@@ -2145,12 +2171,8 @@
     state.nameInput = nameInput;
     els.identityFields.appendChild(nameWrap);
 
-    for (const key of IDENTITY_KEYS) {
-      els.identityFields.appendChild(makeSelectField(key));
-    }
-
     /* Location comes from the slot-status byte at 0x8EE + slot. */
-    const locationWrap = createFieldShell("Location / Town", "0x8EE+i", "field_location");
+    const locationWrap = createFieldShell("Location", "0x8EE+i", "field_location");
     const locationSelect = document.createElement("select");
     locationSelect.id = "field_location";
     locationSelect.title = "Roster slot status: 0 = unused, 1–5 = town";
@@ -2158,16 +2180,26 @@
     locationSelect.addEventListener("change", handleLocationChange);
     locationWrap.appendChild(locationSelect);
     state.locationSelect = locationSelect;
-    els.identityFields.appendChild(locationWrap);
 
-    for (const key of PROGRESSION_KEYS) {
-      els.progressionFields.appendChild(makeNumberField(key));
+    for (const key of IDENTITY_KEYS) {
+      els.identityFields.appendChild(
+        key === "location" ? locationWrap
+          : FIELD_DEFS[key].options ? makeSelectField(key) : makeNumberField(key)
+      );
     }
 
-    /* Experience spans two columns so the "XP for level" helper fits. */
-    const xpWrap = state.numberInputs.get("experience").closest(".field");
-    xpWrap.classList.add("field-span-2");
-    xpWrap.appendChild(makeXpHelper());
+    PROGRESSION_ROWS.forEach((keys, rowIndex) => {
+      keys.forEach((key, column) => {
+        const field = makeNumberField(key);
+        if (column === 0) field.classList.add("line-start");
+        els.progressionFields.appendChild(field);
+      });
+      if (rowIndex === 0) {
+        const helper = makeXpHelper();
+        helper.classList.add("field-wide");
+        els.progressionFields.appendChild(helper);
+      }
+    });
 
     for (const key of VITAL_KEYS) {
       els.vitalFields.appendChild(
@@ -3045,7 +3077,7 @@
       els.emptyNotice.hidden = false;
       els.emptyNotice.textContent =
         `Slot ${String(state.slot + 1).padStart(2, "0")} is marked unused (slot status 0). ` +
-        "Its record fields are still editable; choose a town in Location / Town to make the character active.";
+        "Its record fields are still editable; choose a town in Location to make the character active.";
     } else {
       els.emptyNotice.hidden = true;
       els.emptyNotice.textContent = "";

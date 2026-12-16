@@ -40,7 +40,7 @@ then current/temporary, unless noted otherwise.
 | --- | --- | --- | --- |
 | `0x00` | 16 | Name | Max 15 characters + NUL terminator; original uses uppercase |
 | `0x10` | 1 | Sex | 1 male, 2 female |
-| `0x11` | 1 | Alignment (initial) | 1 good, 2 neutral, 3 evil |
+| `0x11` | 1 | Alignment (base) | 1 good, 2 neutral, 3 evil |
 | `0x12` | 1 | Alignment (current) | |
 | `0x13` | 1 | Race | 1 human, 2 elf, 3 dwarf, 4 gnome, 5 half-orc |
 | `0x14` | 1 | Class | 1 knight, 2 paladin, 3 archer, 4 cleric, 5 sorcerer, 6 robber |
@@ -60,8 +60,8 @@ then current/temporary, unless noted otherwise.
 | `0x22` | 1 | Luck current | |
 | `0x23` | 1 | Level base | |
 | `0x24` | 1 | Level current | |
-| `0x25` | 1 | Age | |
-| `0x26` | 1 | Age day counter | Not described in the original notes |
+| `0x25` | 1 | Age (years) | |
+| `0x26` | 1 | Age (days) | Not described in the original notes |
 | `0x27` | 4 | Experience | `uint32` LE |
 | `0x2B` | 2 | SP current | `uint16` LE; current comes before base |
 | `0x2D` | 2 | SP base | `uint16` LE |
