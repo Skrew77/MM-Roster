@@ -479,6 +479,8 @@
   }
   .char-badges { display: flex; flex-wrap: wrap; gap: 6px; }
   .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  /* Groups wrap as a whole before their own buttons do. */
+  .action-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: inherit; min-width: 0; }
 
   .notice {
     margin-top: 14px;
@@ -703,8 +705,47 @@
   }
   .btn-fix:hover { background: rgba(255, 255, 255, 0.07); }
 
+  /* ---------- Quest ---------- */
+  .quest-active {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg-raised);
+  }
+  .quest-main { flex: 1 1 180px; min-width: 0; }
+  .quest-name { margin-top: 2px; font-size: 13.5px; font-weight: 650; overflow-wrap: anywhere; }
+  .quest-name.is-none { color: var(--dim); font-weight: 500; font-style: italic; }
+  .quest-bytes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 0 18px;
+    margin: 0;
+  }
+  .quest-byte {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 7px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 11.5px;
+  }
+  .quest-byte dt { color: var(--muted); }
+  .quest-byte dt .field-meta { display: block; }
+  .quest-byte dd { margin: 0; font-family: var(--mono); white-space: nowrap; }
+  .quest-byte.is-zero dd { color: var(--dim); }
+  .quest-byte:not(.is-zero) { background: var(--gold-dim); box-shadow: inset 2px 0 0 var(--gold); }
+  .quest-byte:not(.is-zero) dt { color: var(--text); }
+  .quest-byte:not(.is-zero) dd { color: var(--gold-strong); font-weight: 700; }
+
   /* ---------- Inventory ---------- */
-  .inventory-card { grid-column: auto; }
+  .inventory-card { grid-column: 1 / -1; }
   .inventory-card .card-note { margin-top: 15px; }
   .inv-block + .inv-block { margin-top: 14px; }
   .inv-block-head {
@@ -892,6 +933,23 @@
     .cards { grid-template-columns: 1fr; }
   }
 
+  /* Two-column cards: Equipped | Backpack, then the give-item row below. */
+  @media (min-width: 861px) {
+    #inventoryFields > .inventory {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 28px;
+      align-items: start;
+    }
+    .inv-block + .inv-block { margin-top: 0; }
+    .inv-give { grid-column: 1 / -1; }
+    .inv-block { container-type: inline-size; }
+  }
+  /* Tight column: rows with three buttons put them on a second line. */
+  @container (max-width: 440px) {
+    .inv-row:has(.inv-actions .btn:nth-child(3)) .inv-actions { grid-column: 2 / -1; }
+  }
+
   @media (max-width: 760px) {
     .topbar { position: static; align-items: flex-start; flex-direction: column; gap: 10px; }
     .topbar-actions { width: 100%; }
@@ -899,7 +957,7 @@
     main { padding-top: 20px; }
     .char-header { flex-direction: column; align-items: stretch; }
     .quick-actions { justify-content: flex-start; }
-    .quick-actions .btn { flex: 1 1 auto; }
+    .action-group, .action-group .btn { flex: 1 1 auto; }
     .file-name { max-width: 70vw; }
     .slot-grid {
       display: flex;
@@ -928,6 +986,9 @@
     .inv-actions { grid-column: 2; justify-content: flex-start; }
     .card { padding: 15px; }
     .char-header { padding: 17px; }
+    /* Keep each action pair on one line; long labels wrap inside the button. */
+    .action-group { flex-wrap: nowrap; gap: 6px; }
+    .quick-actions .btn { padding: 7px 6px; font-size: 11px; white-space: normal; }
     .filebar { padding: 12px 14px; }
   }
 
@@ -1021,18 +1082,22 @@
             <div class="char-badges" id="charBadges"></div>
           </div>
           <div class="quick-actions">
-            <button type="button" class="btn small" id="healBtn" title="Set current HP to the healthy maximum, restore SP to its base value, and clear conditions.">
-              Full Heal &amp; Restore SP
-            </button>
-            <button type="button" class="btn small fix-all" id="fixAllBtn" disabled title="Apply every suggested fix for this character.">
-              Fix All Issues (0)
-            </button>
-            <button type="button" class="btn small" id="exchangeBtn" disabled title="Swap this slot with another slot.">
-              Exchange
-            </button>
-            <button type="button" class="btn small danger" id="deleteBtn" disabled title="Clear this slot's record and mark it unused. This cannot be undone except by reloading the original file.">
-              Delete Character
-            </button>
+            <div class="action-group" role="group" aria-label="Character data actions">
+              <button type="button" class="btn small" id="healBtn" title="Set current HP to the healthy maximum, restore SP to its base value, and clear conditions.">
+                Full Heal &amp; Restore SP
+              </button>
+              <button type="button" class="btn small fix-all" id="fixAllBtn" disabled title="Apply every suggested fix for this character.">
+                Fix All Issues (0)
+              </button>
+            </div>
+            <div class="action-group" role="group" aria-label="Slot actions">
+              <button type="button" class="btn small" id="exchangeBtn" disabled title="Swap this slot with another slot.">
+                Exchange
+              </button>
+              <button type="button" class="btn small danger" id="deleteBtn" disabled title="Clear this slot's record and mark it unused. This cannot be undone except by reloading the original file.">
+                Delete Character
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1050,18 +1115,6 @@
               <div class="fields" id="progressionFields"></div>
             </section>
 
-            <section class="card">
-              <h2 class="card-title">Vitals</h2>
-              <div class="fields" id="vitalFields"></div>
-              <p class="card-note">HP has three fields: current, healthy maximum, and effective maximum (reduced while poisoned). SP base is the maximum spell points. Condition values with the 0x80 bit set are fixed states; lower values are combinable flags.</p>
-            </section>
-
-            <section class="card inventory-card">
-              <h2 class="card-title">Equipment &amp; Backpack</h2>
-              <div class="inventory" id="inventoryFields"></div>
-              <p class="card-note">Six equipped slots and six backpack slots, stored at 0x40–0x45 and 0x46–0x4B with their charges at 0x4C–0x51 and 0x52–0x57. Equipping a second hand-to-hand weapon or a second missile weapon is blocked; class, alignment and two-handed + shield conflicts are allowed but flagged as errors.</p>
-            </section>
-
             <section class="card attributes-card">
               <h2 class="card-title">Attributes</h2>
               <div class="stats" id="attributeFields"></div>
@@ -1071,7 +1124,26 @@
             <section class="card resistances-card">
               <h2 class="card-title">Resistances</h2>
               <div class="stats" id="resistanceFields"></div>
+              <p class="card-note" id="raceResistancesNote"></p>
               <p class="card-note">Percentages, stored base then current at 0x58–0x67. Racial resistances are hidden in the game UI but stored in these fields; fresh characters start with race-specific values.</p>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">Vitals</h2>
+              <div class="fields" id="vitalFields"></div>
+              <p class="card-note">HP has three fields: current, healthy maximum, and effective maximum (reduced while poisoned). SP base is the maximum spell points. Condition values with the 0x80 bit set are fixed states; lower values are combinable flags.</p>
+            </section>
+
+            <section class="card quest-card">
+              <h2 class="card-title">Quest</h2>
+              <div id="questFields"></div>
+              <p class="card-note">Quest-related bytes at 0x6D–0x7D, shown read-only as decimal and hex. Remove Quest sets only the active quest ID (0x6D) to 0; the other values are not changed.</p>
+            </section>
+
+            <section class="card inventory-card">
+              <h2 class="card-title">Equipment &amp; Backpack</h2>
+              <div class="inventory" id="inventoryFields"></div>
+              <p class="card-note">Six equipped slots and six backpack slots, stored at 0x40–0x45 and 0x46–0x4B with their charges at 0x4C–0x51 and 0x52–0x57. Equipping a second hand-to-hand weapon or a second missile weapon is blocked; class, alignment and two-handed + shield conflicts are allowed but flagged as errors.</p>
             </section>
           </div>
         </form>
@@ -1414,6 +1486,51 @@
   ];
 
   /* ------------------------------------------------------------------ *
+   *  Quests — names from quests.md, offsets from roster.md
+   * ------------------------------------------------------------------ */
+  const QUEST_ID_OFF = 0x6D;
+  const QUEST_NAMES = {
+    0: "None",
+    1: "Bring the Vellum Scroll to Agar",
+    2: "Bring the Vellum Scroll to Telgoran",
+    3: "Find the Brothers and the Gold Key",
+    4: "Find King Alamar",
+    5: "Escape the Soul Maze",
+    6: "Report Desert Findings to Lord Kilburn",
+    7: "Defeat the Stronghold in Raven's Wood",
+    8: "Lord Inspectron 1: Ancient Ruins",
+    9: "Lord Inspectron 2: Blythe's Peak",
+    10: "Lord Inspectron 3: Desert Trade Goods",
+    11: "Lord Inspectron 4: Shrine of Okzar",
+    12: "Lord Inspectron 5: Fabled Fountain",
+    13: "Lord Inspectron 6: Riddle of the Ruby",
+    14: "Lord Inspectron 7: Minotaur Stronghold",
+    15: "Lord Ironfist 1: Find Raven's Wood Stronghold",
+    16: "Lord Ironfist 2: Find Lord Kilburn",
+    17: "Lord Ironfist 3: Secret of Portsmith",
+    18: "Lord Ironfist 4: Pirate's Secret Cove",
+    19: "Lord Ironfist 5: Shipwreck of the Jolly Raven",
+    20: "Lord Ironfist 6: Pirate Ghost Ship",
+    21: "Lord Ironfist 7: Defeat Raven's Wood Stronghold",
+    22: "Lord Hacker 1: Bring Garlic",
+    23: "Lord Hacker 2: Bring Wolfsbane",
+    24: "Lord Hacker 3: Bring Belladonna",
+    25: "Lord Hacker 4: Bring Head of a Medusa",
+    26: "Lord Hacker 5: Bring Eye of a Wyvern",
+    27: "Lord Hacker 6: Bring Dragon's Tooth",
+    28: "Lord Hacker 7: Bring Ring of Okrim",
+    255: "Find the Crypt of Carmenca"
+  };
+
+  // Read-only view of 0x6D–0x7D.
+  const QUEST_BYTES = [
+    { off: QUEST_ID_OFF, label: "Active quest ID" },
+    { off: 0x6E, label: "Worthiness" },
+    { off: 0x6F, label: "Alignment counter" },
+    ...Array.from({ length: 14 }, (_, index) => ({ off: 0x70 + index, label: `Flags ${index}` }))
+  ];
+
+  /* ------------------------------------------------------------------ *
    *  Value mappings
    * ------------------------------------------------------------------ */
   const SEX_OPTIONS = [
@@ -1449,7 +1566,7 @@
   // checked before these modifiers are applied, so they never affect which
   // classes are offered during character creation.
   const RACE_TRAITS = {
-    1: { label: "Human",    statMods: {}, resistances: {} },
+    1: { label: "Human",    statMods: {}, resistances: { fear: 70, sleep: 25 } },
     2: { label: "Elf",      statMods: { intellect: 1, accuracy: 1, might: -1, endurance: -1 }, resistances: { fear: 70 } },
     3: { label: "Dwarf",    statMods: { endurance: 1, luck: 1, intellect: -1, speed: -1 }, resistances: { poison: 25 } },
     4: { label: "Gnome",    statMods: { luck: 2, speed: -1, accuracy: -1 }, resistances: { magic: 20 } },
@@ -1492,6 +1609,7 @@
     alignmentCurrent:   { off: 0x12, type: "u8",  options: ALIGNMENT_OPTIONS },
     race:               { off: 0x13, type: "u8",  options: RACE_OPTIONS },
     class:              { off: 0x14, type: "u8",  options: CLASS_OPTIONS },
+    thievery:           { off: 0x6C, type: "u8",  label: "Thievery Skill" }, // single byte, no base/current pair
 
     intellectBase:      { off: 0x15, type: "u8" },
     intellectCurrent:   { off: 0x16, type: "u8" },
@@ -1574,6 +1692,7 @@
   /* ------------------------------------------------------------------ *
    *  Game rules — "Game Mechanics & Validation Rules" in roster.md
    * ------------------------------------------------------------------ */
+  const ROBBER_MIN_THIEVERY = 50;
   const CLASS_ID = { KNIGHT: 1, PALADIN: 2, ARCHER: 3, CLERIC: 4, SORCERER: 5, ROBBER: 6 };
 
   // XP thresholds: XP must be > threshold (>= threshold + 1) to hold the level.
@@ -1664,6 +1783,7 @@
     issues: [],              // validation issues for the selected character
     xpHelper: null,          // "XP for level" controls under Experience
     xpTargetSlot: -1,        // slot the XP target level was last initialised for
+    quest: null,             // quest card elements
     invRows: new Map(),      // "equipped:0" -> row elements
     giveSelect: null,        // "give item" <select>
     giveDetail: null         // item detail panel under the give controls
@@ -1690,7 +1810,9 @@
     vitalFields: $("vitalFields"),
     attributeFields: $("attributeFields"),
     raceTraitsNote: $("raceTraitsNote"),
+    raceResistancesNote: $("raceResistancesNote"),
     resistanceFields: $("resistanceFields"),
+    questFields: $("questFields"),
     inventoryFields: $("inventoryFields"),
     charForm: $("charForm"),
     healBtn: $("healBtn"),
@@ -2055,7 +2177,9 @@
 
     /* Attributes and resistances: base then current for each entry. */
     buildPairTable(els.attributeFields, STATS, "Attribute");
+    buildThieveryRow();
     buildPairTable(els.resistanceFields, RESISTANCES, "Resistance", "%");
+    buildQuest();
     buildInventory();
   }
 
@@ -2197,25 +2321,134 @@
       row.appendChild(nameCell);
 
       for (const [key, kind] of [[item.baseKey, "base"], [item.currentKey, "current"]]) {
-        const input = document.createElement("input");
-        input.type = "number";
-        input.id = `field_${key}`;
-        input.min = "0";
-        input.max = "255";
-        input.step = "1";
-        input.inputMode = "numeric";
-        input.dataset.key = key;
-        input.setAttribute("aria-label", `${item.label} ${kind}`);
-        input.title = `Range 0–255 (uint8 at record offset 0x${hex(FIELD_DEFS[key].off)})`;
-        input.addEventListener("input", handleNumberInput);
-        input.addEventListener("change", handleNumberChange);
-        state.numberInputs.set(key, input);
-        row.appendChild(input);
+        row.appendChild(makeStatInput(key, `${item.label} ${kind}`));
       }
 
       row.appendChild(makeIssueHost(`row:${item.id}`));
       container.appendChild(row);
     }
+  }
+
+  function makeStatInput(key, ariaLabel) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.id = `field_${key}`;
+    input.min = "0";
+    input.max = "255";
+    input.step = "1";
+    input.inputMode = "numeric";
+    input.dataset.key = key;
+    input.setAttribute("aria-label", ariaLabel);
+    input.title = `Range 0–255 (uint8 at record offset 0x${hex(FIELD_DEFS[key].off)})`;
+    input.addEventListener("input", handleNumberInput);
+    input.addEventListener("change", handleNumberChange);
+    state.numberInputs.set(key, input);
+    return input;
+  }
+
+  function buildThieveryRow() {
+    const def = FIELD_DEFS.thievery;
+    const row = document.createElement("div");
+    row.className = "stat-row";
+
+    const nameCell = document.createElement("div");
+    nameCell.className = "stat-name";
+    nameCell.textContent = def.label;
+    const meta = document.createElement("span");
+    meta.className = "field-meta";
+    meta.textContent = fieldMeta(def);
+    nameCell.appendChild(meta);
+
+    // Empty third cell keeps the issue host on its own line below.
+    row.append(nameCell, makeStatInput("thievery", def.label), document.createElement("span"), makeIssueHost("thievery"));
+    els.attributeFields.appendChild(row);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Quest UI
+   * ------------------------------------------------------------------ */
+  function questLabel(id) {
+    return QUEST_NAMES[id] || "Unknown quest";
+  }
+
+  function buildQuest() {
+    const active = document.createElement("div");
+    active.className = "quest-active";
+
+    const main = document.createElement("div");
+    main.className = "quest-main";
+    const label = document.createElement("div");
+    label.className = "field-label";
+    label.textContent = "Active quest";
+    const name = document.createElement("div");
+    name.className = "quest-name";
+    main.append(label, name);
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.id = "removeQuestBtn";
+    removeButton.className = "btn small";
+    removeButton.textContent = "Remove Quest";
+    removeButton.addEventListener("click", removeQuest);
+    active.append(main, removeButton);
+
+    const list = document.createElement("dl");
+    list.className = "quest-bytes";
+    const values = QUEST_BYTES.map((def) => {
+      const row = document.createElement("div");
+      row.className = "quest-byte";
+      const term = document.createElement("dt");
+      term.textContent = def.label;
+      const meta = document.createElement("span");
+      meta.className = "field-meta";
+      meta.textContent = fieldMeta(def);
+      term.appendChild(meta);
+      const value = document.createElement("dd");
+      row.append(term, value);
+      list.appendChild(row);
+      return { off: def.off, row, value };
+    });
+
+    els.questFields.append(active, list);
+    state.quest = { name, removeButton, values };
+  }
+
+  function refreshQuest() {
+    if (!state.loaded) return;
+
+    const base = slotBase();
+    const id = state.bytes[base + QUEST_ID_OFF];
+    const { name, removeButton, values } = state.quest;
+
+    name.textContent = id === 0 ? "None" : `${questLabel(id)} (#${id})`;
+    name.classList.toggle("is-none", id === 0);
+    removeButton.disabled = id === 0;
+    removeButton.title = id === 0
+      ? "This character has no active quest."
+      : "Set the active quest ID (0x6D) to 0.";
+
+    for (const ref of values) {
+      const value = state.bytes[base + ref.off];
+      ref.value.textContent = `${value} · 0x${hex(value)}`;
+      ref.row.classList.toggle("is-zero", value === 0);
+    }
+  }
+
+  function removeQuest() {
+    if (!state.loaded) return;
+    const offset = slotBase() + QUEST_ID_OFF;
+    const id = state.bytes[offset];
+    if (id === 0) return;
+
+    const confirmed = window.confirm(
+      `Remove the active quest "${questLabel(id)}" (#${id})?\n\n` +
+      "The quest is cleared in the loaded save; download the file to keep the change."
+    );
+    if (!confirmed) return;
+
+    state.bytes[offset] = 0;
+    refreshAll();
+    toast(`Removed quest: ${questLabel(id)}.`, "success");
   }
 
   /* ------------------------------------------------------------------ *
@@ -2702,19 +2935,20 @@
   }
 
   function updateRaceTraits() {
-    if (!els.raceTraitsNote) return;
-
     const traits = RACE_TRAITS[readField("race")];
     if (!traits) {
       els.raceTraitsNote.textContent =
         "Unknown race; no racial attribute modifiers available.";
+      els.raceResistancesNote.textContent =
+        "Unknown race; no starting racial resistances available.";
       return;
     }
 
     els.raceTraitsNote.textContent =
       `${traits.label} racial modifiers: ${formatRaceStatMods(traits.statMods)}. ` +
-      "Class eligibility is checked before these modifiers are applied. " +
-      `Starting racial resistances: ${formatRaceResistances(traits.resistances)}.`;
+      "Class eligibility is checked before these modifiers are applied.";
+    els.raceResistancesNote.textContent =
+      `${traits.label} starting racial resistances: ${formatRaceResistances(traits.resistances)}.`;
   }
 
   function refreshForm() {
@@ -2742,6 +2976,7 @@
     );
 
     updateRaceTraits();
+    refreshQuest();
     refreshInventory();
     updateHeader();
     updateEmptyNotice();
@@ -3207,6 +3442,17 @@
         message: `Requires ${stat.label} >= ${CLASS_MIN_VALUE} before racial modifiers for ${className}`,
         action: `raise stored value to ${requiredStored}`,
         fix: () => raisePair(stat, requiredStored)
+      });
+    }
+
+    if (classValue === CLASS_ID.ROBBER && readField("thievery") < ROBBER_MIN_THIEVERY) {
+      issues.push({
+        anchor: "thievery",
+        fields: ["thievery"],
+        severity: "warn",
+        message: `Robber Thievery Skill should be at least ${ROBBER_MIN_THIEVERY}`,
+        action: `raise to ${ROBBER_MIN_THIEVERY}`,
+        fix: () => writeField("thievery", Math.max(readField("thievery"), ROBBER_MIN_THIEVERY))
       });
     }
 

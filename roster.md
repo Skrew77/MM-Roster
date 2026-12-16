@@ -88,15 +88,31 @@ then current/temporary, unless noted otherwise.
 | `0x62` | 2 | Resistance: fear | Base then current |
 | `0x64` | 2 | Resistance: poison | Base then current |
 | `0x66` | 2 | Resistance: sleep | Base then current; ScummVM calls this `_psychic` |
-| `0x68` | 2 | Physical damage | Base then current; ScummVM `_physicalAttr` |
-| `0x6A` | 2 | Missile damage | Base then current; ScummVM `_missileAttr` |
-| `0x6C` | 1 | Thievery / trap skill | ScummVM `_trapCtr` |
-| `0x6D` | 1 | Quest counter | ScummVM `_quest`; not described in the original notes |
+| `0x68` | 2 | Physical damage | Not a resistance: damage, then (probably) bonus of the equipped hand-to-hand weapon; see [Weapon damage fields](#weapon-damage-fields). ScummVM `_physicalAttr` |
+| `0x6A` | 2 | Missile damage | Not a resistance: same layout for the equipped missile weapon. ScummVM `_missileAttr` |
+| `0x6C` | 1 | Thievery / trap skill | Single value, no base/current pair; at least 50 for Robbers. ScummVM `_trapCtr` |
+| `0x6D` | 1 | Active quest ID | `0` = none; see [quests.md](quests.md). ScummVM `_quest`; not described in the original notes |
 | `0x6E` | 1 | Worthiness | ScummVM `_worthiness`; not described in the original notes |
 | `0x6F` | 1 | Alignment counter | ScummVM `_alignmentCtr`; not described in the original notes |
 | `0x70` | 8 | Quest/general flags 0-7 | ScummVM `_flags[0..7]` |
 | `0x78` | 6 | Flags 8-13 | ScummVM `_flags[8..13]`; the original notes call `0x7B` "visit flags" |
 | `0x7E` | 1 | Roster slot index | Zero-based, 0-17; set even for empty slots |
+
+## Weapon damage fields
+
+`0x68`-`0x6B` directly follow the resistances but are unrelated to them. They
+are not percentages and not base/current pairs. They hold the damage values of
+the equipped weapons, in the same `damage/bonus` form as [items.md](items.md):
+
+- `0x68`: hand-to-hand weapon damage, `0x69`: probably its damage bonus
+- `0x6A`: missile weapon damage, `0x6B`: probably its damage bonus
+
+In the sample save they match the equipped items of every character: Short
+Sword (`6/0`) and Staff (`8/0`) in `0x68`-`0x69`, Sling (`4/0`) and Crossbow
+(`6/0`) in `0x6A`-`0x6B`, and `0` without a weapon. The sample has no weapon
+with a nonzero bonus, so the meaning of the second byte is not confirmed.
+
+Because the values derive from equipment, the app does not show or edit them.
 
 ## HP fields
 
@@ -356,6 +372,12 @@ and current values:
 All other resistance bytes are `0`. These are starting values, not hard
 requirements; the app flags stored values below them as hints, and equipment
 and spells can change them.
+
+### Thievery Skill
+
+Thievery Skill (`0x6C`) should be at least `50` for a Robber. The app flags
+lower values with an amber hint; the fix raises the value to `50`. Other
+classes are not checked (they have `1` in the sample save).
 
 ### HP, SP and Condition Consistency
 
